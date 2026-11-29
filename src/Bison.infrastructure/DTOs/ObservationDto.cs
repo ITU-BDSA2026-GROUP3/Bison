@@ -13,5 +13,7 @@ public class ObservationDto
 
     public string AuthorName { get; set; } = "";
 
+    public string AuthorId { get; set; } = "";
+
     public string TaxonName { get; set; } = "";
 }

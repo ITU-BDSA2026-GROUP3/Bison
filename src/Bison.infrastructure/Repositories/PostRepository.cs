@@ -41,6 +41,7 @@ namespace Bison.infrastructure.Repositories
                 {
                     Id = obs.Id,
                     AuthorName = obs.Author?.UserName ?? "deleted user",
+                    AuthorId = obs.Author?.Id ?? "",
                     Text = obs.Text,
                     Timestamp = obs.TimeStamp.ToString("MM/dd/yy H:mm:ss"),
                     ImgBytes = obs.ImgBytes, //imgbytes can be null in that case handle it the same as if there is no bytes(very unlikely to ever happen) 
@@ -69,6 +70,7 @@ namespace Bison.infrastructure.Repositories
                 {
                     Id = obs.Id,
                     AuthorName = obs.Author?.UserName ?? "deleted user",
+                    AuthorId = obs.Author?.Id ?? "",
                     Text = obs.Text,
                     Timestamp = obs.TimeStamp.ToString("MM/dd/yy H:mm:ss"),
                     ImgBytes = obs.ImgBytes, //imgbytes can be null in that case handle it the same as if there is no bytes(very unlikely to ever happen) 
@@ -111,7 +113,7 @@ namespace Bison.infrastructure.Repositories
             {
                 // We assume names are unique, and that is exists, yes this implementation feels stupid
                 Author? author = await _bisonContext.Users
-                .Where(author => author.UserName == dto.AuthorName).FirstOrDefaultAsync();
+                .Where(author => author.Id == dto.AuthorId).FirstOrDefaultAsync();
 
                 Taxon taxon = await _bisonContext.Taxons
                 .Where(taxon => taxon.Name == dto.TaxonName).FirstOrDefaultAsync();
@@ -144,6 +146,7 @@ namespace Bison.infrastructure.Repositories
             {
                 Id = result.Id,
                 AuthorName = result.Author?.UserName ?? "deleted user",
+                AuthorId = result.Author?.Id ?? "",
                 Text = result.Text,
                 Timestamp = result.TimeStamp.ToString("MM/dd/yy H:mm:ss"),
                 ImgBytes = result.ImgBytes, //imgbytes can be null in that case handle it the same as if there is no bytes(very unlikely to ever happen) 
