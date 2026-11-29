@@ -157,6 +157,7 @@ public class ObservationService : IObservationService
         {
             Text = text.Trim(),
             AuthorName = author.Name,
+            AuthorId = author.Id,
             TaxonName = taxon.Name,
         };
 
@@ -196,6 +197,7 @@ public class ObservationService : IObservationService
         {
             Text = text.Trim(),
             AuthorName = author.Name,
+            AuthorId = author.Id,
             TaxonName = taxon.Name,
         };
         else if(licence != null) 
@@ -203,6 +205,7 @@ public class ObservationService : IObservationService
         {
             Text = text.Trim(),
             AuthorName = author.Name,
+            AuthorId = author.Id,
             TaxonName = taxon.Name,
             ImgBytes = imgbytes,
             Licence = licence    
@@ -211,6 +214,7 @@ public class ObservationService : IObservationService
         {
             Text = text.Trim(),
             AuthorName = author.Name,
+            AuthorId = author.Id,
             TaxonName = taxon.Name,
             ImgBytes = imgbytes
         };
