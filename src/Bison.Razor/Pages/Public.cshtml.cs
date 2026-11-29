@@ -1,7 +1,6 @@
 ﻿using Bison.infrastructure.DTOs;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Bison.Core.domain_model;
 using Bison.infrastructure.Repositories;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
@@ -64,7 +63,7 @@ public class PublicModel : PageModel
     public int TaxonFilter {get; set;} = 0;
 
     public SelectList TaxonDropDown {get; private set;} 
-    = new SelectList(new List<Taxon>(), "Id", "Name");
+    = new SelectList(new List<TaxonDto>(), "Id", "Name");
 
     public async Task<IActionResult> OnPostCreateAsync()
     {

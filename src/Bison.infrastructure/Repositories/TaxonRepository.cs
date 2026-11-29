@@ -51,8 +51,11 @@ namespace Bison.infrastructure.Repositories
                 Id = result.Id,
                 Name = result.Name,
                 Description = result.Description,
-                ancestorId = result.ancestor.Id
             };
+            if (result.ancestor != null)
+                dto.ancestorId = result.ancestor.Id;
+            else
+                dto.ancestorId = -1;
             return dto;
         }
 
@@ -71,8 +74,11 @@ namespace Bison.infrastructure.Repositories
                     Id = taxon.Id,
                     Name = taxon.Name,
                     Description = taxon.Description,
-                    ancestorId = taxon.ancestor.Id
                 };
+                if (taxon.ancestor != null)
+                    dto.ancestorId = taxon.ancestor.Id;
+                else
+                    dto.ancestorId = -1;
                 taxons.Add(dto);
             }
 
