@@ -47,6 +47,9 @@ namespace Bison.infrastructure.Repositories
              .Where(taxon => taxon.Id == taxonId);
             // Execute the query and store the results
             var result = await query.SingleOrDefaultAsync();
+
+            if (result == null)
+                return null;
             TaxonDto dto = new TaxonDto
             {
                 Id = result.Id,
@@ -56,7 +59,7 @@ namespace Bison.infrastructure.Repositories
             if (result.ancestor != null)
                 dto.ancestorId = result.ancestor.Id;
             else
-                dto.ancestorId = -1;
+                dto.ancestorId = 0;
             return dto;
         }
 
@@ -79,7 +82,7 @@ namespace Bison.infrastructure.Repositories
                 if (taxon.ancestor != null)
                     dto.ancestorId = taxon.ancestor.Id;
                 else
-                    dto.ancestorId = -1;
+                    dto.ancestorId = 0;
                 taxons.Add(dto);
             }
 

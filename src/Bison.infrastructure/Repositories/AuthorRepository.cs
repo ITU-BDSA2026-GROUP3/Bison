@@ -16,10 +16,6 @@ namespace Bison.infrastructure.Repositories
 
     public class AuthorRepository : IAuthorRepository
     {
-        public static Type getAuthor()
-        {
-            return typeof(Author);
-        }
         private readonly BisonContext _bisonContext;
         public AuthorRepository(BisonContext bisonContext)
         {
@@ -28,24 +24,24 @@ namespace Bison.infrastructure.Repositories
 
         public async Task<List<string>> CreateAuthors(List<AuthorDto> authors)
         {
+            List<Author> addedAuthors = new List<Author>();
             foreach(AuthorDto dto in authors)
             {
                 Author author = new Author
                 {
-                    Id = dto.Id,
                     UserName = dto.Name,
                     Email = dto.Email,
                 };
                 var queryResult = await _bisonContext.Users.AddAsync(author); // does not write to the database!
+                addedAuthors.Add(author);
             }
             await _bisonContext.SaveChangesAsync(); // persist the changes in the database
 
             // count the ideas after the db has been updated
             List<string> ids = new List<string>();
-            foreach (AuthorDto dto in authors)
+            foreach (Author author in addedAuthors)
             {
-                if (dto.Id != null)
-                    ids.Add(dto.Id);
+                ids.Add(author.Id);
             }
             return ids;
         }
@@ -57,6 +53,8 @@ namespace Bison.infrastructure.Repositories
              .Where(author => author.Id == authorID);
             // Execute the query and store the results
             var result = await query.SingleOrDefaultAsync(); //Temporary change to fix bug when calling the function with an ID that doesn't exist. Can now return null
+            if (result == null)
+                return null;
             AuthorDto dto = new AuthorDto
             {
                 Id = result.Id,
