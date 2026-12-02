@@ -17,8 +17,8 @@ public class ObservationServiceTests
     [Fact]
     public async Task CreateObservation_ValidData_SavesObservation()
     {
-        var author = new Author {Id = "author-1"};
-        var taxon = new Taxon {Id =10, Name = "Bison"};
+        var author = new AuthorDto {Id = "author-1"};
+        var taxon = new TaxonDto {Id =10, Name = "Bison"};
 
         var postRepository = new FakePostRepository();
         var authorRepository = new FakeAuthorRepository(author);
@@ -32,9 +32,9 @@ public class ObservationServiceTests
         var savedObservation = Assert.Single(postRepository.CreatedObservations);
 
         Assert.Equal("I saw a bison!", savedObservation.Text);
-        Assert.Same(author,savedObservation.Author);
-        Assert.Same(taxon, savedObservation.Taxon);
-        Assert.NotEqual(default(DateTime), savedObservation.TimeStamp);
+        Assert.Equal(author.Id,savedObservation.AuthorId);
+        Assert.Equal(taxon.Id, savedObservation.TaxonId);
+        Assert.NotEqual(default(DateTime).ToString("MM/dd/yy H:mm:ss"), savedObservation.Timestamp);
 
         //result
         Assert.Single(result);
@@ -46,8 +46,8 @@ public class ObservationServiceTests
 
     public async Task CreateObservation_EmptyText_ThrowsException(string text)
     {
-        var author = new Author {Id = "author-1"};
-        var taxon = new Taxon {Id = 10, Name ="Bison"};
+        var author = new AuthorDto {Id = "author-1"};
+        var taxon = new TaxonDto {Id = 10, Name ="Bison"};
 
         var postRepository = new FakePostRepository();
 
@@ -62,7 +62,7 @@ public class ObservationServiceTests
 
         [Fact]
         public async Task CreateObservation_InvalidAuthor_ThrowsException(){
-            var taxon = new Taxon {Id =10, Name = "Bison"};
+            var taxon = new TaxonDto {Id =10, Name = "Bison"};
 
             var postRepository = new FakePostRepository();
 
@@ -80,7 +80,7 @@ public class ObservationServiceTests
      [Fact]
      public async  Task CreateObservation_InvalidTaxon_ThrowsException()
         {
-            var author = new Author{Id = "author-1"};
+            var author = new AuthorDto{Id = "author-1"};
 
             var postRepository = new FakePostRepository();
 
@@ -95,21 +95,21 @@ public class ObservationServiceTests
 
         private class FakeAuthorRepository :IAuthorRepository
     {
-        private readonly Author? _author;
+        private readonly AuthorDto? _author;
 
-        public FakeAuthorRepository(Author? author)
+        public FakeAuthorRepository(AuthorDto? author)
         {
             _author = author;
         }
 
-        public Task<Author?> getAuthor(string id)
+        public Task<AuthorDto?> getAuthor(string id)
         {
-            return Task.FromResult<Author?>(
+            return Task.FromResult<AuthorDto?>(
                 _author?.Id == id ? _author : null);
             
         }
 
-        public Task<List<string>> CreateAuthors(List<Author> authors)
+        public Task<List<string>> CreateAuthors(List<AuthorDto> authors)
         {
             return Task.FromResult(new List<string>());
         }
@@ -122,99 +122,90 @@ public class ObservationServiceTests
         //Fake TaxonRepo
         private class FakeTaxonRepository : ITaxonRepository
         {
-            private readonly Taxon? _taxon;
+            private readonly TaxonDto? _taxon;
 
-            public FakeTaxonRepository(Taxon? taxon)
+            public FakeTaxonRepository(TaxonDto? taxon)
             {
                 _taxon = taxon;
             }
 
-            public Task<Taxon?> getTaxon(int id)
+            public Task<TaxonDto?> getTaxon(int id)
             {
-                return Task.FromResult<Taxon?>(
+                return Task.FromResult<TaxonDto?>(
                     _taxon?.Id == id ? _taxon : null);                
             }
 
-            public Task<List<Taxon>> getAllTaxons()
+            public Task<List<TaxonDto>> getAllTaxons()
             {
                 var taxons = _taxon == null
-                ? new List<Taxon>()
-                : new List<Taxon> {_taxon};
+                ? new List<TaxonDto>()
+                : new List<TaxonDto> {_taxon};
                 
                 return Task.FromResult(taxons); 
         
             }
-            public Task<List<int>> CreateTaxons(List<Taxon> taxons)
+            public Task<List<int>> CreateTaxons(List<TaxonDto> taxons)
                 {
                     return Task.FromResult(new List<int>());
                 }    
     }
 
 
-//Fake repository for testing, for post
-private class FakePostRepository : IPostRepository
+    //Fake repository for testing, for post
+    private class FakePostRepository : IPostRepository
     {
 
-        public List<Observation> CreatedObservations{get;} = new();
-        public Task<List<int>> CreateObservations(List<Observation> observations)
+        public List<ObservationDto> CreatedObservations{get;} = new();
+        public Task<List<int>> CreateObservations(List<ObservationDto> observations)
         {
             CreatedObservations.AddRange(observations);
 
             return Task.FromResult(Enumerable.Range(1,observations.Count).ToList());
         }
-        public Task<Observation?> ReadSingleObservation(int observationID)
+        public Task<ObservationDto?> ReadSingleObservation(int observationID)
         {
-            return Task.FromResult<Observation?>(null);
+            return Task.FromResult<ObservationDto?>(null);
         }
 
-    public Task<List<Observation>> ReadObservations(string authorID)
+        public Task<List<ObservationDto>> ReadObservations(string authorID)
         {
-            return Task.FromResult(new List<Observation>());
+            return Task.FromResult(new List<ObservationDto>());
         }
 
-        public Task<List<Observation>> ReadAllObservations()
+        public Task<List<ObservationDto>> ReadAllObservations()
         {
-            return Task.FromResult(new List<Observation>());
+            return Task.FromResult(new List<ObservationDto>());
         }
 
         public Task HandleForgottenUserObservations(string authorID, bool keepObservations)
         {
-            foreach (var observation in CreatedObservations
-                .Where(observation => observation.Author?.Id == authorID))
-            {
-                if (keepObservations)
-                {
-                    observation.Author = null;
-                }
-                else
-                {
-                    observation.IsDeleted = true;
-                }
-            }
-
-            return Task.CompletedTask;
+            throw new NotImplementedException();
         }             
     
-public Task<List<int>> CreateComments(List<Comment> comments)
-{
-    return Task.FromResult(new List<int>());
+        public Task<List<int>> CreateComments(List<CommentDto> comments)
+        {
+            return Task.FromResult(new List<int>());
 
-}
+        }
 
-public Task<List<Comment>> ReadComments(int obsID)
-    {
-        return Task.FromResult(new List<Comment>());
-    }
+        public Task<List<CommentDto>> ReadComments(int obsID)
+        {
+            return Task.FromResult(new List<CommentDto>());
+        }
 
-    public Task<List<int>> CreateProposals(List<Proposal> proposals)
-    {
-        return Task.FromResult(new List<int>());
-    }
+        public Task<List<int>> CreateProposals(List<ProposalDto> proposals)
+        {
+            return Task.FromResult(new List<int>());
+        }
 
-    public Task<List<Proposal>> ReadProposals(int obsID)
-    {
-        return Task.FromResult(new List<Proposal>());
-    }
+        public Task<List<ProposalDto>> ReadProposals(int obsID)
+        {
+            return Task.FromResult(new List<ProposalDto>());
+        }
 
+        public Task<List<ObservationDto>> ReadObservationsFromTaxon(int taxonID)
+        {
+            return Task.FromResult(new List<ObservationDto>());
+        }
     }
 }

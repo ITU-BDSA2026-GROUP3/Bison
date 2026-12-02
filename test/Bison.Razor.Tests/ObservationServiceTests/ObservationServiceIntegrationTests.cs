@@ -234,7 +234,7 @@ public class ObservationServiceIntegrationTests : IDisposable
         var records = await service.GetObservationsFromTaxon(-324);
 
         //Assert
-        Assert.Null(records);
+        Assert.Empty(records);
     }
 
     [Fact]
