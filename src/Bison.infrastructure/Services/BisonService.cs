@@ -76,8 +76,7 @@ public class ObservationService : IObservationService
         {
             obsId = observationID,
             Text = text.Trim(),
-            AuthorId =authorID,
-            AuthorName = author.Name
+            AuthorId = authorID,
             
         };
 
@@ -117,9 +116,8 @@ public class ObservationService : IObservationService
         {
             obsId = observationID,
             Text = text.Trim(),
-            AuthorName = author.Name,
             AuthorId = authorID,
-            TaxonName = taxon.Name
+            TaxonId = taxonID,
         };
 
         return await _PostRepository.CreateProposals(
@@ -153,9 +151,8 @@ public class ObservationService : IObservationService
         var observation = new ObservationDto
         {
             Text = text.Trim(),
-            AuthorName = author.Name,
             AuthorId = author.Id,
-            TaxonName = taxon.Name,
+            TaxonId = taxonID,
         };
 
         return await _PostRepository.CreateObservations(new List<ObservationDto> {observation});
@@ -193,26 +190,23 @@ public class ObservationService : IObservationService
         observation = new ObservationDto
         {
             Text = text.Trim(),
-            AuthorName = author.Name,
             AuthorId = author.Id,
-            TaxonName = taxon.Name,
+            TaxonId = taxonID,
         };
         else if(licence != null) 
         observation = new ObservationDto
         {
             Text = text.Trim(),
-            AuthorName = author.Name,
             AuthorId = author.Id,
-            TaxonName = taxon.Name,
+            TaxonId = taxonID,
             ImgBytes = imgbytes,
             Licence = licence    
         };
         else observation = new ObservationDto
         {
             Text = text.Trim(),
-            AuthorName = author.Name,
             AuthorId = author.Id,
-            TaxonName = taxon.Name,
+            TaxonId = taxonID,
             ImgBytes = imgbytes
         };
 
@@ -253,10 +247,8 @@ public class ObservationService : IObservationService
     public async Task<ObservationDto> GetObservationFromId(int observationId, int page = 1)
     {
         var obs = await _PostRepository.ReadSingleObservation(observationId);
-        if (obs == null)
-        {
-            throw new InvalidOperationException("Observation not found.");
-        }
+        if (obs is null)
+            return null; //temp solution
         return obs;
     }
     public async Task<List<CommentDto>> GetComments(int observationId)
