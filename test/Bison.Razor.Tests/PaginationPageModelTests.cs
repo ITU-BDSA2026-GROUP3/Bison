@@ -232,9 +232,9 @@ public class PaginationPageModelTests
         {
             return Task.CompletedTask;
         }
-        public Task<List<Author>> SearchAuthors(string searchTerm)
+        public Task<List<AuthorDto>> SearchAuthors(string searchTerm)
         {
-            return Task.FromResult(new List<Author>());
+            return Task.FromResult(new List<AuthorDto>());
         }
     }
 }

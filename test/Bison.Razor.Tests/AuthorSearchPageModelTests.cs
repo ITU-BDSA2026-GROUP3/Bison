@@ -1,7 +1,6 @@
-using Bison.Razor.domain_model;
-using Bison.Razor.DTOs;
+using Bison.infrastructure.DTOs;
 using Bison.Razor.Pages.Authors;
-using Bison.Razor.Repositories;
+
 
 namespace Bison.Razor.Tests;
 

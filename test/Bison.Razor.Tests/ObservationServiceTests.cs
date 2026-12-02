@@ -117,9 +117,9 @@ public class ObservationServiceTests
         {
             return Task.CompletedTask;
         }
-        public Task<List<Author>> SearchAuthors(string searchTerm)
+        public Task<List<AuthorDto>> SearchAuthors(string searchTerm)
         {
-            return Task.FromResult(new List<Author>());
+            return Task.FromResult(new List<AuthorDto>());
         }
     }
 
@@ -192,9 +192,13 @@ public class ObservationServiceTests
 
         }
 
-        public Task<List<CommentDto>> ReadComments(int obsID)
+        public Task<List<CommentDto>> ReadCommentsFromObs(int obsID)
         {
             return Task.FromResult(new List<CommentDto>());
+        }
+        public Task<List<CommentDto>> ReadCommentsFromAuthor(string authorId)
+        {
+            throw new NotImplementedException();
         }
 
         public Task<List<int>> CreateProposals(List<ProposalDto> proposals)
@@ -202,15 +206,12 @@ public class ObservationServiceTests
             return Task.FromResult(new List<int>());
         }
 
-        public Task<List<Proposal>> ReadProposals(int obsID)
+        public Task<List<ProposalDto>> ReadProposalsFromObs(int obsID)
         {
-            return Task.FromResult(new List<Proposal>());
+            return Task.FromResult(new List<ProposalDto>());
         }
 
-        public Task<List<Post>> ReadPostsByAuthor(string authorID)
-        {
-            return Task.FromResult(new List<Post>());
-        public Task<List<ProposalDto>> ReadProposals(int obsID)
+        public Task<List<ProposalDto>> ReadProposalsFromAuthor(string authorID)
         {
             return Task.FromResult(new List<ProposalDto>());
         }

@@ -227,7 +227,7 @@ public class PostRepositoryIntegrationTests : IDisposable
         await _postRepository.CreateComments([com]);
 
         //Act
-        var records = await _postRepository.ReadComments(obs.Id);
+        var records = await _postRepository.ReadCommentsFromObs(obs.Id);
 
         //Assert
         Assert.NotEmpty(records);
@@ -254,7 +254,7 @@ public class PostRepositoryIntegrationTests : IDisposable
         await _postRepository.CreateComments([com1, com2, com3]);
 
         //Act
-        var records = await _postRepository.ReadComments(obs1.Id);
+        var records = await _postRepository.ReadCommentsFromObs(obs1.Id);
 
         //Assert
         Assert.NotEmpty(records);
@@ -285,7 +285,7 @@ public class PostRepositoryIntegrationTests : IDisposable
         await _postRepository.CreateComments([com1, com2, com3]);
 
         //Act
-        var records = await _postRepository.ReadComments(-123454321);
+        var records = await _postRepository.ReadCommentsFromObs(-123454321);
 
         //Assert
         Assert.Empty(records);
@@ -358,7 +358,7 @@ public class PostRepositoryIntegrationTests : IDisposable
         await _postRepository.CreateProposals([prop]);
 
         //Act
-        var records = await _postRepository.ReadProposals(obs1.Id);
+        var records = await _postRepository.ReadProposalsFromObs(obs1.Id);
 
         //Assert
         Assert.NotEmpty(records);
@@ -386,7 +386,7 @@ public class PostRepositoryIntegrationTests : IDisposable
         await _postRepository.CreateProposals([prop1, prop2, prop3]);
 
         //Act
-        var records = await _postRepository.ReadProposals(obs1.Id);
+        var records = await _postRepository.ReadProposalsFromObs(obs1.Id);
 
         //Assert
         Assert.NotEmpty(records);
@@ -417,7 +417,7 @@ public class PostRepositoryIntegrationTests : IDisposable
         await _postRepository.CreateProposals([prop1, prop2, prop3]);
 
         //Act
-        var records = await _postRepository.ReadProposals(-456576447);
+        var records = await _postRepository.ReadProposalsFromObs(-456576447);
 
         //Assert
         Assert.Empty(records);

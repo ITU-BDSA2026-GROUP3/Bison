@@ -361,18 +361,7 @@ public class ObservationServiceUnitTests : IDisposable
         public Task<List<ObservationDto>> ReadAllObservations()
         {
             return Task.FromResult(Observations);
-        }
-
-        public Task<List<Post>> ReadPostsByAuthor(string authorID)
-        {
-            List<Post> posts = Observations
-                .Where(observation => observation.Author?.Id == authorID)
-                .Cast<Post>()
-                .ToList();
-
-            return Task.FromResult(posts);
-        }    
-
+        }   
         public Task HandleForgottenUserObservations(string authorID, bool keepObservations)
         {
             throw new NotImplementedException();
@@ -387,12 +376,22 @@ public class ObservationServiceUnitTests : IDisposable
 
             return Task.FromResult(new List<int>());
         }
-        public Task<List<CommentDto>> ReadComments(int obsID)
+        public Task<List<CommentDto>> ReadCommentsFromObs(int obsID)
         {
             List<CommentDto> comments = new List<CommentDto>();
             foreach(CommentDto comment in Comments)
             {
                 if(comment.obsId == obsID) comments.Add(comment);
+            }
+            return Task.FromResult(comments);
+        }
+        public Task<List<CommentDto>> ReadCommentsFromAuthor(string authorID)
+        {
+            List<CommentDto> comments = new List<CommentDto>();
+            foreach (CommentDto comment in Comments)
+            {
+                if (comment.AuthorId == authorID)
+                    comments.Add(comment);
             }
             return Task.FromResult(comments);
         }
@@ -405,12 +404,22 @@ public class ObservationServiceUnitTests : IDisposable
 
             return Task.FromResult(new List<int>());
         }
-        public Task<List<ProposalDto>> ReadProposals(int obsID)
+        public Task<List<ProposalDto>> ReadProposalsFromObs(int obsID)
         {
             List<ProposalDto> proposals = new List<ProposalDto>();
             foreach(ProposalDto proposal in Proposals)
             {
                 if(proposal.obsId == obsID) proposals.Add(proposal);
+            }
+            return Task.FromResult(proposals);
+        }
+        public Task<List<ProposalDto>> ReadProposalsFromAuthor(string authorID)
+        {
+            List<ProposalDto> proposals = new List<ProposalDto>();
+            foreach (ProposalDto proposal in Proposals)
+            {
+                if (proposal.AuthorId == authorID)
+                    proposals.Add(proposal);
             }
             return Task.FromResult(proposals);
         }
@@ -449,9 +458,9 @@ public class ObservationServiceUnitTests : IDisposable
         {
             return Task.CompletedTask;
         }
-        public Task<List<Author>> SearchAuthors(string searchTerm)
+        public Task<List<AuthorDto>> SearchAuthors(string searchTerm)
         {
-            return Task.FromResult(new List<Author>());
+            return Task.FromResult(new List<AuthorDto>());
         }
     }
 
