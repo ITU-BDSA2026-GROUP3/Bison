@@ -124,11 +124,13 @@ namespace Bison.infrastructure.Repositories
             foreach (ObservationDto dto in observations)
             {
                 // We assume names are unique, and that is exists, yes this implementation feels stupid
-                Author? author = await _bisonContext.Users
+                Author author = await _bisonContext.Users
                 .Where(author => author.Id == dto.AuthorId).FirstOrDefaultAsync();
 
+                
                 Taxon taxon = await _bisonContext.Taxons
-                .Where(taxon => taxon.Name == dto.TaxonName).FirstOrDefaultAsync();
+                .Where(taxon => taxon.Id == dto.TaxonId).FirstOrDefaultAsync();
+
 
                 Observation obs = new Observation
                 {
@@ -139,11 +141,12 @@ namespace Bison.infrastructure.Repositories
                     ImgBytes = dto.ImgBytes,
                     Licence = dto.Licence,
                 };
-
                 var queryResult = await _bisonContext.Observations.AddAsync(obs); // does not write to the database!
                 ids.Add(queryResult.Entity.Id);
             }
             await _bisonContext.SaveChangesAsync(); // persist the changes in the database
+
+
             return ids;
         }
         public async Task<ObservationDto?> ReadSingleObservation(int observationID)
@@ -154,6 +157,8 @@ namespace Bison.infrastructure.Repositories
              .Where(obs => obs.Id == observationID && !obs.IsDeleted);
             // Execute the query and store the results
             var result = await query.SingleOrDefaultAsync();
+            if (result == null)
+                return null;
             ObservationDto dto = new ObservationDto
             {
                 Id = result.Id,
@@ -163,7 +168,8 @@ namespace Bison.infrastructure.Repositories
                 Timestamp = result.TimeStamp.ToString("MM/dd/yy H:mm:ss"),
                 ImgBytes = result.ImgBytes, //imgbytes can be null in that case handle it the same as if there is no bytes(very unlikely to ever happen) 
                 Licence = result.Licence,
-                TaxonName = result.Taxon.Name
+                TaxonName = result.Taxon.Name,
+                TaxonId = result.Taxon.Id
             };
             return dto;
         }
@@ -232,7 +238,7 @@ namespace Bison.infrastructure.Repositories
                 .Where(obs => obs.Id == dto.obsId).FirstOrDefaultAsync();
 
                 Taxon taxon = await _bisonContext.Taxons
-                .Where(taxon => taxon.Name == dto.TaxonName).FirstOrDefaultAsync();
+                .Where(taxon => taxon.Id == dto.TaxonId).FirstOrDefaultAsync();
 
                 Proposal proposal = new Proposal
                 {
@@ -266,9 +272,12 @@ namespace Bison.infrastructure.Repositories
                 ProposalDto dto = new ProposalDto
                 {
                     AuthorName = proposal.Author.UserName,
+                    AuthorId = proposal.Author.Id,
+                    obsId = obsID,
                     Text = proposal.Text,
                     Timestamp = proposal.TimeStamp.ToString("MM/dd/yy H:mm:ss"),
                     TaxonName = proposal.Taxon.Name,
+                    TaxonId = proposal.Taxon.Id,
                     Id = proposal.Observation.Id
                 };
 
@@ -302,6 +311,7 @@ namespace Bison.infrastructure.Repositories
                         Timestamp = obs.TimeStamp.ToString("MM/dd/yy H:mm:ss"),
                         ImgBytes = obs.ImgBytes, //imgbytes can be null in that case handle it the same as if there is no bytes(very unlikely to ever happen) 
                         TaxonName = obs.Taxon.Name,
+                        TaxonId = obs.Taxon.Id,
                         Licence = obs.Licence
                     };
 
