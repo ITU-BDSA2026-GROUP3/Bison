@@ -64,19 +64,33 @@ namespace Bison.infrastructure.Repositories
             return dto;
         }
 
-        public async Task<List<Author>> SearchAuthors(string searchTerm)
+        public async Task<List<AuthorDto>> SearchAuthors(string searchTerm)
         {
+            List<AuthorDto> authors = new List<AuthorDto>();
             if (string.IsNullOrWhiteSpace(searchTerm))
             {
-                return new List<Author>();
+                return new List<AuthorDto>();
             }
 
             var trimmedSearchTerm = searchTerm.Trim();
 
-            return await _bisonContext.Users
+            var QueryResult = await _bisonContext.Users
                 .Where(author =>!author.IsDeleted && author.UserName != null && EF.Functions.Like(author.UserName, $"%{trimmedSearchTerm}%"))
                 .OrderBy(author => author.UserName)
                 .ToListAsync();
+
+            foreach (var author in QueryResult)
+            {
+                AuthorDto dto = new AuthorDto
+                {
+                    Id = author.Id,
+                    Name = author.UserName,
+                    Email = author.Email
+                };
+
+                authors.Add(dto);
+            }
+            return authors;
         }
 
 

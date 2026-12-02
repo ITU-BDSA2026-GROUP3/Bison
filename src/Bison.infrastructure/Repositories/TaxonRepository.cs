@@ -1,4 +1,5 @@
 using Bison.Core.domain_model;
+using Bison.infrastructure.DTOs;
 using Microsoft.EntityFrameworkCore;
 
 namespace Bison.infrastructure.Repositories

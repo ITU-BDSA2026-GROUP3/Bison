@@ -12,6 +12,6 @@ namespace Bison.infrastructure.Repositories
         public Task<List<string>> CreateAuthors(List<AuthorDto> authors);
         public Task<AuthorDto> getAuthor(string authorID);
         public Task AnonymizeAuthor(string authorID);
-        public Task<List<Author>> SearchAuthors(string searchTerm);
+        public Task<List<AuthorDto>> SearchAuthors(string searchTerm);
     }
 }

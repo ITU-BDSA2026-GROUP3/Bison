@@ -53,7 +53,7 @@ namespace Bison.infrastructure.Repositories
 
             return observations;
         }
-        public async Task<List<Post>> ReadPostsByAuthor(string authorID)
+        /*public async Task<List<Post>> ReadPostsByAuthor(string authorID)
         {
             return await _bisonContext.Set<Post>()
                 .Include(post => post.Author)
@@ -63,7 +63,7 @@ namespace Bison.infrastructure.Repositories
                 .Where(post => !post.IsDeleted && post.Author != null && !post.Author.IsDeleted && post.Author.Id == authorID)
                 .OrderByDescending(post => post.TimeStamp)
                 .ToListAsync();
-        }
+        }*/
         
         public async Task<List<ObservationDto>> ReadAllObservations()
         {
@@ -199,13 +199,40 @@ namespace Bison.infrastructure.Repositories
             return ids;
         }
 
-        public async Task<List<CommentDto>> ReadComments(int obsID)
+        public async Task<List<CommentDto>> ReadCommentsFromObs(int obsID)
         {
             // Define the query - with our setup, EF Core translates this to an SQLite query in the background
             var query = _bisonContext.Comments
                 .Include(comment => comment.Author)
                 .Include(comment => comment.Observation)
                 .Where(comment => comment.Observation.Id == obsID && !comment.IsDeleted);
+            // Execute the query and store the results
+            var QueryResult = await query.ToListAsync();
+
+            List<CommentDto> comments = new List<CommentDto>();
+            foreach (var comment in QueryResult)
+            {
+                CommentDto dto = new CommentDto
+                {
+                    obsId = comment.Observation.Id,
+                    AuthorId = comment.Author.Id,
+                    AuthorName = comment.Author.UserName,
+                    Text = comment.Text,
+                    Timestamp = comment.TimeStamp.ToString("MM/dd/yy H:mm:ss"),
+                };
+
+                comments.Add(dto);
+            }
+
+            return comments;
+        }
+        public async Task<List<CommentDto>> ReadCommentsFromAuthor(string authorID)
+        {
+            // Define the query - with our setup, EF Core translates this to an SQLite query in the background
+            var query = _bisonContext.Comments
+                .Include(comment => comment.Author)
+                .Include(comment => comment.Observation)
+                .Where(comment => comment.Author.Id == authorID && !comment.IsDeleted);
             // Execute the query and store the results
             var QueryResult = await query.ToListAsync();
 
@@ -256,7 +283,7 @@ namespace Bison.infrastructure.Repositories
             return ids;
         }
 
-        public async Task<List<ProposalDto>> ReadProposals(int obsID)
+        public async Task<List<ProposalDto>> ReadProposalsFromObs(int obsID)
         {
             // Define the query - with our setup, EF Core translates this to an SQLite query in the background
             var query = _bisonContext.Proposals
@@ -274,6 +301,36 @@ namespace Bison.infrastructure.Repositories
                     AuthorName = proposal.Author.UserName,
                     AuthorId = proposal.Author.Id,
                     obsId = obsID,
+                    Text = proposal.Text,
+                    Timestamp = proposal.TimeStamp.ToString("MM/dd/yy H:mm:ss"),
+                    TaxonName = proposal.Taxon.Name,
+                    TaxonId = proposal.Taxon.Id,
+                    Id = proposal.Observation.Id
+                };
+
+                proposals.Add(dto);
+            }
+            return proposals;
+        }
+
+        public async Task<List<ProposalDto>> ReadProposalsFromAuthor(string authorID)
+        {
+            // Define the query - with our setup, EF Core translates this to an SQLite query in the background
+            var query = _bisonContext.Proposals
+                .Include(proposal => proposal.Author)
+                .Include(proposal => proposal.Observation)
+                .Include(proposal => proposal.Taxon)
+                .Where(proposal => proposal.Author.Id == authorID && !proposal.IsDeleted);
+            // Execute the query and store the results
+            var QueryResult = await query.ToListAsync();
+            List<ProposalDto> proposals = new List<ProposalDto>();
+            foreach (var proposal in QueryResult)
+            {
+                ProposalDto dto = new ProposalDto
+                {
+                    AuthorName = proposal.Author.UserName,
+                    AuthorId = proposal.Author.Id,
+                    obsId = proposal.Observation.Id,
                     Text = proposal.Text,
                     Timestamp = proposal.TimeStamp.ToString("MM/dd/yy H:mm:ss"),
                     TaxonName = proposal.Taxon.Name,

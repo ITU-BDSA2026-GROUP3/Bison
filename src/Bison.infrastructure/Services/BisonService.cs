@@ -1,37 +1,28 @@
-using Bison.Core.domain_model;
 using Bison.infrastructure.DTOs;
 using Bison.infrastructure.Repositories;
-using Microsoft.AspNetCore.Mvc.RazorPages;
-using System.ComponentModel;
-using System.Data;
-using System.Security.Cryptography.X509Certificates;
-using static System.Net.Mime.MediaTypeNames;
-
-public record ObservationViewModel(long obsID, string Author, string Message, string Location ,string Timestamp);
-public record CommentViewModel(long obsID, string Comment);
 public interface IObservationService
 {
     public Task<List<ObservationDto>> GetObservations(int page = 1);
-    public Task<List<ObservationDto>> GetObservationsFromAuthor(string authorId, int page = 1);
+    public Task<List<ObservationDto>> GetObservationsFromAuthor(string authorId, int page = 1);  // could go to a user timeline service?
 
     public Task<ObservationDto> GetObservationFromId(int observationId, int page = 1);
 
     public Task<List<ObservationDto>> GetObservationsFromTaxon(int taxonId, int page = 1);
 
-    public Task<List<CommentDto>> GetComments(int observationId);
-    public Task<List<CommentDto>> GetCommentsFromAuthor(string authorId);
+    public Task<List<CommentDto>> GetComments(int observationId); // could to a details service?
+    public Task<List<CommentDto>> GetCommentsFromAuthor(string authorId); // could go to a user timeline service?
 
-    public Task<List<ProposalDto>> GetProposals(int observationId);
-    public Task<List<ProposalDto>> GetProposalsFromAuthor(string authorId);
-    public Task<AuthorDto?> GetAuthor(string authorId);
-    public Task<List<AuthorDto?>> GetAuthorsFromSearch(string search);
+    public Task<List<ProposalDto>> GetProposals(int observationId); // could to a details service?
+    public Task<List<ProposalDto>> GetProposalsFromAuthor(string authorId); // could go to a user timeline service?
+    public Task<AuthorDto?> GetAuthor(string authorId); // maybe go to an author service?
+    public Task<List<AuthorDto?>> GetAuthorsFromSearch(string search);// maybe go to an author service?
 
-    public Task ForgetUser(string authorId, bool keepObservations);
+    public Task ForgetUser(string authorId, bool keepObservations); // could go to a service for personal information
 
     public Task<List<int>> CreateObservation(string text, string authorID, int taxonID);
     public Task<List<int>> CreateObservation(string text, string authorID, int taxonID, byte[] imgbytes, string licence);
-    public Task<List<int>> CreateComment(string text, string authorID, int observationID);
-    public Task<List<int>> CreateProposal(string text, string authorID, int observationID, int taxonID);
+    public Task<List<int>> CreateComment(string text, string authorID, int observationID); // could to a details service
+    public Task<List<int>> CreateProposal(string text, string authorID, int observationID, int taxonID); // could to a details service
 }
 
 public class ObservationService : IObservationService
@@ -257,17 +248,7 @@ public class ObservationService : IObservationService
     public async Task<List<CommentDto>> GetComments(int observationId)
     {
         var repoQueryResult =
-            await _PostRepository.ReadComments(observationId);
-
-        foreach (var comment in repoQueryResult)
-        {
-            CommentDto dto = new CommentDto
-            {
-                AuthorName = comment.Author.UserName,
-                Text = comment.Text,
-                Timestamp = DateTimeToString(comment.TimeStamp),
-                ObservationId = comment.Observation.Id
-            };
+            await _PostRepository.ReadCommentsFromObs(observationId);
 
         return repoQueryResult;
     }
@@ -277,33 +258,15 @@ public class ObservationService : IObservationService
         List<CommentDto> comments = new List<CommentDto>();
 
         var repoQueryResult =
-            await _PostRepository.ReadPostsByAuthor(authorId);
-
-        foreach (var post in repoQueryResult)
-        {
-            if(post.GetType() == typeof(Comment))
-            {
-                var comment = (Comment)post;
-                CommentDto dto = new CommentDto
-                {
-                    AuthorName = comment.Author.UserName,
-                    Text = comment.Text,
-                    Timestamp = DateTimeToString(comment.TimeStamp),
-                    ObservationId = comment.Observation.Id
-                };
-
-                comments.Add(dto);
-            }
-        }
-
-        return comments;
+            await _PostRepository.ReadCommentsFromAuthor(authorId);
+        return repoQueryResult;
     }
 
     public async Task<List<ProposalDto>> GetProposals(int observationId)
     {
 
         var repoQueryResult =
-            await _PostRepository.ReadProposals(observationId);
+            await _PostRepository.ReadProposalsFromObs(observationId);
         return repoQueryResult;
     }
 
@@ -312,29 +275,8 @@ public class ObservationService : IObservationService
         List<ProposalDto> proposals = new List<ProposalDto>();
 
         var repoQueryResult =
-            await _PostRepository.ReadPostsByAuthor(authorId);
-
-        foreach (var post in repoQueryResult)
-        {
-            if(post.GetType() == typeof(Proposal))
-            {
-                var proposal = (Proposal)post;
-                Console.WriteLine("Obs id: "+proposal.Observation.Id);
-                ProposalDto dto = new ProposalDto
-                {
-                    AuthorName = proposal.Author.UserName,
-                    Text = proposal.Text,
-                    Timestamp = DateTimeToString(proposal.TimeStamp),
-                    TaxonName = proposal.Taxon.Name,
-                    Id = proposal.Id,
-                    ObservationId = proposal.Observation.Id
-                };
-
-                proposals.Add(dto);
-            }
-        }
-
-        return proposals;
+            await _PostRepository.ReadProposalsFromAuthor(authorId);
+        return repoQueryResult;
     }
 
     public async Task<AuthorDto?> GetAuthor(string authorId)
@@ -360,19 +302,7 @@ public class ObservationService : IObservationService
         List<AuthorDto?> authors = new List<AuthorDto?>();
 
         var repoQueryResult = await _AuthorRepository.SearchAuthors(search);
-        Console.WriteLine("Authors from repo: "+repoQueryResult.Count);
-        foreach(var author in repoQueryResult)
-        {
-            AuthorDto dto = new AuthorDto
-            {
-                Id = author.Id,
-                Name = author.UserName,
-                Email = author.Email
-            };
-
-            authors.Add(dto);
-        }
-        return authors;
+        return repoQueryResult;
     }
 
     private static string UnixTimeStampToDateTimeString(double unixTimeStamp)

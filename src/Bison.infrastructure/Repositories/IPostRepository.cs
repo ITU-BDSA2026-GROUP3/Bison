@@ -1,9 +1,10 @@
-﻿using System;
+﻿using Bison.Core.domain_model;
+using Bison.infrastructure.DTOs;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Bison.infrastructure.DTOs;
 
 namespace Bison.infrastructure.Repositories
 {
@@ -16,8 +17,10 @@ namespace Bison.infrastructure.Repositories
         public Task<List<ObservationDto>> ReadAllObservations();
         public Task HandleForgottenUserObservations(string authorID, bool keepObservations);
         public Task<List<int>> CreateComments(List<CommentDto> comments);
-        public Task<List<CommentDto>> ReadComments(int obsID);
+        public Task<List<CommentDto>> ReadCommentsFromObs(int obsID);
+        public Task<List<CommentDto>> ReadCommentsFromAuthor(string authorId);
         public Task<List<int>> CreateProposals(List<ProposalDto> proposals);
-        public Task<List<ProposalDto>> ReadProposals(int obsID);
+        public Task<List<ProposalDto>> ReadProposalsFromObs(int obsID);
+        public Task<List<ProposalDto>> ReadProposalsFromAuthor(string authorID);
     }
 }
