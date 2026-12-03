@@ -12,7 +12,7 @@ namespace Bison.Razor.Pages;
 public class AboutMeModel: PageModel
 {
     private readonly BisonContext _context;
-    private readonly IObservationService _observationService;
+    private readonly IAuthorService _authorService;
     private readonly SignInManager<Author> _signInManager;
 
     public Author? CurrentAuthor {get; private set;}
@@ -23,9 +23,9 @@ public class AboutMeModel: PageModel
 
     public List<Proposal> Proposals {get; private set;} = new();
 
-    public AboutMeModel(BisonContext context, IObservationService observationService, SignInManager<Author> signInManager)    {
+    public AboutMeModel(BisonContext context, IAuthorService authorService, SignInManager<Author> signInManager)    {
         _context = context;
-        _observationService = observationService;
+        _authorService = authorService;
         _signInManager = signInManager;
     } 
 
@@ -86,7 +86,7 @@ public class AboutMeModel: PageModel
             return Challenge();
         }
 
-        await _observationService.ForgetUser(
+        await _authorService.ForgetUser(
             userId,
             keepObservations);
 

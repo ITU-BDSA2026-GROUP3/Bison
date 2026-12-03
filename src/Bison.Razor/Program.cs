@@ -45,6 +45,9 @@ public class Program
         }
 
         builder.Services.AddScoped<IObservationService, ObservationService>();
+        builder.Services.AddScoped<IAuthorService, AuthorService>();
+        builder.Services.AddScoped<IDetailsService, DetailsService>();
+        builder.Services.AddScoped<ITaxonomyService, TaxonomyService>();
         builder.Services.AddScoped<IPostRepository, PostRepository>();
         builder.Services.AddScoped<ITaxonRepository, TaxonRepository>();
         builder.Services.AddScoped<IAuthorRepository, AuthorRepository>();
