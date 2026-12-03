@@ -247,7 +247,7 @@ namespace PlaywrightTests
             await Page.Locator("#NewObservationText").FillAsync(observationText);
 
             //Select an animal
-            await Page.Locator("NewObservationTaxonId").SelectOptionAsync(new SelectOptionValue{Label = "Heron"});
+            await Page.Locator("#NewObservationTaxonId").SelectOptionAsync(new SelectOptionValue{Label = "Heron"});
 
             //Prepare a small valid PNG image in memory
             byte[] imageBytes = Convert.FromBase64String(
