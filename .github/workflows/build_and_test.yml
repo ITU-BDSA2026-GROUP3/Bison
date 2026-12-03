@@ -16,6 +16,12 @@ jobs:
       uses: actions/setup-dotnet@v3
       with:
         dotnet-version: 8.0.x
+    - name: Debug .NET
+      run: |
+        which dotnet
+        dotnet --version
+        dotnet --list-sdks
+        dotnet --info
     - name: Restore dependencies
       run: dotnet restore
     - name: Build
@@ -35,13 +41,6 @@ jobs:
     - name: Install Playwright Browsers (If cached)
       if: steps.playwright-cache.outputs.cache-hit == 'true'
       run: pwsh test/PlaywrightTests/bin/Debug/net8.0/playwright.ps1 install-deps chromium
-
-    - name: Debug .NET
-      run: |
-        which dotnet
-        dotnet --version
-        dotnet --list-sdks
-        dotnet --info
 
     - name: Test
       run: dotnet test --no-build --verbosity normal
