@@ -12,7 +12,8 @@ namespace Bison.Razor.Pages;
 public class DetailsModel : PageModel
 {
     private readonly IObservationService _observationService;
-    private readonly ITaxonRepository _taxonRepository;
+    private readonly IDetailsService _detailsService;
+    private readonly ITaxonomyService _taxonomyService;
 
 
     public ObservationDto? Observation{ get; private set; }
@@ -25,10 +26,11 @@ public class DetailsModel : PageModel
     [Required(ErrorMessage = "The comment cannot be empty.")]
     public string CommentText { get; set; } = "";
 
-    public DetailsModel(IObservationService service, ITaxonRepository taxonRepository)
+    public DetailsModel(IObservationService ObservationService, IDetailsService DetailsService, ITaxonomyService taxonomyService)
     {
-        _observationService = service;
-        _taxonRepository = taxonRepository;
+        _observationService = ObservationService;
+        _detailsService = DetailsService;
+        _taxonomyService = taxonomyService;
     }
 
     public async Task<IActionResult> OnGet([FromRoute] int id, [FromQuery] int page = 1)
@@ -61,7 +63,7 @@ public class DetailsModel : PageModel
             }
             return Page();
         }
-        await _observationService.CreateComment(
+        await _detailsService.CreateComment(
             CommentText,
             authorID,
             id);
@@ -75,10 +77,10 @@ public class DetailsModel : PageModel
         {
             return false;
         }
-        Comments = await _observationService.GetComments(id);
-        Proposals = await _observationService.GetProposals(id);
+        Comments = await _detailsService.GetComments(id);
+        Proposals = await _detailsService.GetProposals(id);
 
-        var taxons = await _taxonRepository.getAllTaxons();
+        var taxons = await _taxonomyService.GetTaxons();
         TaxonDropDown = new SelectList(taxons, "Id", "Name");
 
         return true;
@@ -101,7 +103,7 @@ public class DetailsModel : PageModel
         {
             ModelState.AddModelError(nameof(proposalText), "The proposal cannot be empty.");
         }
-        var taxons = await _taxonRepository.getAllTaxons();
+        var taxons = await _taxonomyService.GetTaxons();
         if (!proposalTaxonId.HasValue ||
             !taxons.Any(taxon => taxon.Id == proposalTaxonId.Value))
         {
@@ -117,7 +119,7 @@ public class DetailsModel : PageModel
             }
             return Page();
         }
-        await _observationService.CreateProposal(
+        await _detailsService.CreateProposal(
             proposalText,
             authorID,
             id,
