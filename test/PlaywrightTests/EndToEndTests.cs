@@ -284,62 +284,103 @@ namespace PlaywrightTests
 
             //Select image license
             await Page.Locator("#LICENCE").SelectOptionAsync(new SelectOptionValue{Label = "CC BY"});
-
-            //Submit observation
-            await Page.GetByRole(AriaRole.Button, new() {Name = "Share"}).ClickAsync();
-
-            //Verify that the observation was created
             
+            var imageResponses = new List<Task<string>>();
+
+            Page.Response += (_,response) =>
+            {
+                if(response.Url.Contains("/Image/GetImage"))
+                {
+                    imageResponses.Add(GetImageResponseInfoAsync(response));
+                }
+            };
+
+            async Task<string> GetImageResponseInfoAsync(IResponse response)
+            {
+                var body = await response.BodyAsync();
+
+                var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(body));
+
+                return $"{response.Url} | HTTP {response.Status}, Bytes: {body.Length}, SHA256: {hash}";}
+
+            await Page.GetByRole(AriaRole.Button, new() { Name = "Share"}).ClickAsync();
+
+            //Verify that observation was created
             await Expect(Page).ToHaveURLAsync(new Regex(".*/obs"));
 
             Console.WriteLine("Current URL: " + Page.Url);
 
-            Console.WriteLine("PAGE CONTENT: ");
+            Console.WriteLine("PAGE CONTENT:");
             Console.WriteLine(await Page.Locator("body").InnerTextAsync());
 
             await Page.ScreenshotAsync(new()
             {
-                Path = "observation-after-submit.png",
-                FullPage = true
+                Path = "observation-after-submit.png", FullPage = true
             });
 
+            var observation = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = observationText});
 
-            var observation = Page.GetByRole(AriaRole.Listitem).Filter(new() {HasText = observationText});
-
-            await Expect (observation).ToHaveCountAsync(1);
-
-
-            
-            //Verify that the license was saved
+            await Expect(observation).ToHaveCountAsync(1);
 
             await Expect(observation).ToContainTextAsync("Licence: CC BY");
 
-            //Verify that the uploaded picture is displayed
             var uploadedImage = observation.GetByAltText("Observation image");
+
+ var imageInfo = await uploadedImage.EvaluateAsync<string>(
+                @"async img => {
+                const result = {
+                url: img.src,
+                complete: img.complete,
+                naturalWidth: img.naturalWidth,
+                naturalHeight: img.naturalHeight};
+                
+                try {
+                    await img.decode();
+                    result.elementDecode = 'SUCCESS';
+                } catch (e){
+                result.elementDecode = 'FAILED: ' + e.message;
+                }
+
+                try {
+                const response = await fetch(img.src);
+                const blob = await response.blob();
+                
+                result.status = response.status;
+                result.contentType= response.headers.get('content-type');
+                result.bytes = blob.size;
+
+                const bitmap = await createImageBitmap(blob);
+                result.blobDecode = 'SUCCESS: ' +
+                bitmap.width + 'x' + bitmap.height;
+                bitmap.close();
+                }
+
+                catch(e){
+                result.blobDecode = 'FAILED: ' + e.message;
+                }
+
+                return JSON.stringify(result);
+                }"
+            );
+
+            Console.WriteLine("IMAGE DIAGNOSTICS: " + imageInfo);
+
+            var responseResults = await Task.WhenAll(imageResponses);
+
+            Console.WriteLine("IMAGE HTTP RESPONSES: ");
+
+            foreach (var response in responseResults)
+            {
+                Console.WriteLine(response);
+            }
 
             await Expect(uploadedImage).ToBeVisibleAsync();
 
-            //Verify that the browser successfully loaded the image
             int imageWidth = await uploadedImage.EvaluateAsync<int>("img => img.naturalWidth");
 
             Assert.That(imageWidth, Is.GreaterThan(0), "The uploaded image should load successfully.");
-
-
-          
-
-
-
-            
-
-
-
-
-
-
-
             
         }
-
 
         [Test]
         public async Task CreateCommentTest()
