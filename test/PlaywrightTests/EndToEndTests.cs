@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework.Internal;
+using System.Reflection.Emit;
 using System.Text.RegularExpressions;
 using static System.Formats.Asn1.AsnWriter;
 
@@ -252,6 +253,48 @@ namespace PlaywrightTests
             byte[] imageBytes = Convert.FromBase64String(
                 "iVBORw0KGoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADU1EQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAE1FTkSuQmCC"
             );
+
+            //Upload the picture
+            await Page.Locator("#IMAGE").SetInputFilesAsync(new FilePayload{Name = "heron.png", MimeType="image/png", Buffer= imageBytes});
+
+            //Select image license
+            await Page.Locator("#LICENSE").SelectOptionAsync(new SelectOptionValue{Label = "CC BY"});
+
+            //Submit observation
+            await Page.GetByRole(AriaRole.Button, new() {Name = "Share"}).ClickAsync();
+
+            //Verify that the observation was created
+            
+            await Expect(Page).ToHaveURLAsync(new Regex(".*/obs"));
+
+            var observation = Page.GetByRole(AriaRole.Listitem).Filter(new() {HasText = observationText});
+
+            await Expect (observation).ToHaveCountAsync(1);
+
+
+            
+            //Verify that the license was saved
+
+            await Expect(observation).ToContainTextAsync("License: CC BY");
+
+            //Verify that the uploaded picture is displayed
+            var uploadedImage = observation.GetByAltText("Observation image");
+
+            await Expect(uploadedImage).ToBeVisibleAsync();
+
+            //Verify that the browser successfully loaded the image
+            int imageWidth = await uploadedImage.EvaluateAsync<int>("img => img.naturalWidth");
+
+            Assert.That(imageWidth, Is.GreaterThan(0), "The uploaded image should load successfully.");
+
+
+          
+
+
+
+            
+
+
 
 
 
