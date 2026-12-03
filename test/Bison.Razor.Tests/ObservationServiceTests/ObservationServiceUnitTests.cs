@@ -79,7 +79,7 @@ public class ObservationServiceUnitTests : IDisposable
     }
 
     [Fact]
-    public async Task GetObservationsReturnsTheCorrectPage()
+    public async Task GetObservationsReturnsFirstPage()
     {
         //Arrange
         var observations = Enumerable.Range(1, 64)
@@ -97,21 +97,76 @@ public class ObservationServiceUnitTests : IDisposable
         await _postRepository.CreateObservations(observations);
 
         //Act
-        var firstPage = await service.GetObservations(1);
-        var secondPage = await service.GetObservations(2);
+        var records = await service.GetObservations(1);
 
         //Assert
-        Assert.Equal(32, firstPage.Count);
-        Assert.Equal(32, secondPage.Count);
+        Assert.Equal(32, records.Count);
+        Assert.Equal(Enumerable.Range(1, 32), records.Select(o => o.Id));
+    }
 
-        Assert.Equal(1, firstPage.First().Id);
-        Assert.Equal(32, firstPage.Last().Id);
+    [Fact]
+    public async Task GetObservationsReturnsSecondPage()
+    {
+        //Arrange
+        var observations = Enumerable.Range(1, 64)
+            .Select(id => new ObservationDto
+            {
+                Id = id,
+                AuthorId = "1",
+                AuthorName = "Test Author",
+                TaxonName = "Test Taxon",
+                Text = $"Observation {id}",
+                Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss")
+            })
+            .ToList();
 
-        Assert.Equal(33, secondPage.First().Id);
-        Assert.Equal(64, secondPage.Last().Id);
+        await _postRepository.CreateObservations(observations);
 
-        Assert.Empty(firstPage.Select(o => o.Id)
-            .Intersect(secondPage.Select(o => o.Id)));
+        //Act
+        var records = await service.GetObservations(2);
+
+        //Assert
+        Assert.Equal(32, records.Count);
+        Assert.Equal(Enumerable.Range(33, 32), records.Select(o => o.Id));
+    }
+
+    [Fact]
+    public async Task GetObservationsFromAuthorReturnsSecondPage()
+    {
+        //Arrange
+        var authorObservations = Enumerable.Range(1, 64)
+            .Select(id => new ObservationDto
+            {
+                Id = id,
+                AuthorId = "author-1",
+                AuthorName = "Test Author",
+                TaxonName = "Test Taxon",
+                Text = $"Observation {id}",
+                Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss")
+            });
+
+        var otherAuthorObservations = Enumerable.Range(65, 10)
+            .Select(id => new ObservationDto
+            {
+                Id = id,
+                AuthorId = "author-2",
+                AuthorName = "Other Author",
+                TaxonName = "Test Taxon",
+                Text = $"Observation {id}",
+                Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss")
+            });
+
+        await _postRepository.CreateObservations(
+            authorObservations.Concat(otherAuthorObservations).ToList());
+
+        //Act
+        var records = await service.GetObservationsFromAuthor("author-1", 2);
+
+        //Assert
+        Assert.Equal(32, records.Count);
+        Assert.Equal(Enumerable.Range(33, 32), records.Select(o => o.Id));
+        Assert.All(records, observation =>
+            Assert.Equal("author-1", observation.AuthorId));
     }
 
 
