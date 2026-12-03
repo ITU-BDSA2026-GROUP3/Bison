@@ -8,6 +8,9 @@ using NUnit.Framework.Internal;
 using System.Reflection.Emit;
 using System.Text.RegularExpressions;
 using static System.Formats.Asn1.AsnWriter;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
+using System.IO;
 
 
 namespace PlaywrightTests
@@ -250,8 +253,20 @@ namespace PlaywrightTests
             await Page.Locator("#NewObservationTaxonId").SelectOptionAsync(new SelectOptionValue{Label = "Heron"});
 
             //Prepare a small valid PNG image in memory
-            byte[] imageBytes =
+            byte[] imageBytes;
+
+            using (var image = new Image<Rgba32>(100, 100, new Rgba32(0, 128, 0, 255)))
+            using (var stream = new MemoryStream())
             {
+                await image.SaveAsPngAsync(stream);
+                imageBytes = stream.ToArray();
+            }
+            
+            /* = Convert.FromBase64String(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADU1EQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
+            );*/
+           
+           /* {
                 0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A,
                 0x00,0x00,0x00,0x0D,0x49,0x48,0x44,0x52,
                 0x00,0x00,0x00,0x01,0x00,0x00,0x00,0x01,
@@ -262,13 +277,13 @@ namespace PlaywrightTests
                 0xEF,0x00,0x00,0x00,0x00,0x49,0x45,0x4E,
                 0x44,0xAE,0x42,0x60,0x82
 
-            };
+            };*/
 
             //Upload the picture
             await Page.Locator("#IMAGE").SetInputFilesAsync(new FilePayload{Name = "heron.png", MimeType="image/png", Buffer= imageBytes});
 
             //Select image license
-            await Page.Locator("#LICENSE").SelectOptionAsync(new SelectOptionValue{Label = "CC BY"});
+            await Page.Locator("#LICENCE").SelectOptionAsync(new SelectOptionValue{Label = "CC BY"});
 
             //Submit observation
             await Page.GetByRole(AriaRole.Button, new() {Name = "Share"}).ClickAsync();
@@ -276,6 +291,18 @@ namespace PlaywrightTests
             //Verify that the observation was created
             
             await Expect(Page).ToHaveURLAsync(new Regex(".*/obs"));
+
+            Console.WriteLine("Current URL: " + Page.Url);
+
+            Console.WriteLine("PAGE CONTENT: ");
+            Console.WriteLine(await Page.Locator("body").InnerTextAsync());
+
+            await Page.ScreenshotAsync(new()
+            {
+                Path = "observation-after-submit.png",
+                FullPage = true
+            });
+
 
             var observation = Page.GetByRole(AriaRole.Listitem).Filter(new() {HasText = observationText});
 
@@ -285,7 +312,7 @@ namespace PlaywrightTests
             
             //Verify that the license was saved
 
-            await Expect(observation).ToContainTextAsync("License: CC BY");
+            await Expect(observation).ToContainTextAsync("Licence: CC BY");
 
             //Verify that the uploaded picture is displayed
             var uploadedImage = observation.GetByAltText("Observation image");
