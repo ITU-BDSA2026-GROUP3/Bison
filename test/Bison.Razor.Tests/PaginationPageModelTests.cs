@@ -1,7 +1,7 @@
-using Bison.Razor.domain_model;
-using Bison.Razor.DTOs;
+using Bison.Core.domain_model;
+using Bison.infrastructure.DTOs;
 using Bison.Razor.Pages;
-using Bison.Razor.Repositories;
+using Bison.infrastructure.Repositories;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -179,26 +179,26 @@ public class PaginationPageModelTests
 
     private class FakeTaxonRepository : ITaxonRepository
     {
-        List<Taxon> fakeTaxons = new List<Taxon> {new Taxon{Id = 0}};
+        List<TaxonDto> fakeTaxons = new List<TaxonDto> {new TaxonDto{Id = 0}};
         public FakeTaxonRepository()
         {
             
         }
-        public Task<List<int>> CreateTaxons(List<Taxon> taxons)
+        public Task<List<int>> CreateTaxons(List<TaxonDto> taxons)
         {
-            foreach(Taxon taxon in taxons)
+            foreach(TaxonDto taxon in taxons)
             {
                 fakeTaxons.Add(taxon);
             }
             return Task.FromResult(new List<int>());
         }
 
-        public Task<List<Taxon>> getAllTaxons()
+        public Task<List<TaxonDto>> getAllTaxons()
         {
             return Task.FromResult(fakeTaxons);
         }
 
-        public Task<Taxon?> getTaxon(int id)
+        public Task<TaxonDto?> getTaxon(int id)
         {
             var taxon = fakeTaxons.FirstOrDefault(o => o.Id == id);
 
@@ -208,21 +208,21 @@ public class PaginationPageModelTests
 
     private class FakeAuthorRepository : IAuthorRepository
     {
-        List<Author> fakeAuthors = new List<Author> {new Author{Id = "1" }};
+        List<AuthorDto> fakeAuthors = new List<AuthorDto> {new AuthorDto{Id = "1" }};
         public FakeAuthorRepository()
         {
             
         }
-        public Task<List<string>> CreateAuthors(List<Author> authors)
+        public Task<List<string>> CreateAuthors(List<AuthorDto> authors)
         {
-            foreach(Author author in authors)
+            foreach(AuthorDto author in authors)
             {
                 fakeAuthors.Add(author);
             }
             return Task.FromResult(new List<string>());
         }
 
-        public Task<Author?> getAuthor(string id)
+        public Task<AuthorDto?> getAuthor(string id)
         {
             var author = fakeAuthors.FirstOrDefault(o => o.Id == id);
             return Task.FromResult(author);
@@ -232,9 +232,9 @@ public class PaginationPageModelTests
         {
             return Task.CompletedTask;
         }
-        public Task<List<Author>> SearchAuthors(string searchTerm)
+        public Task<List<AuthorDto>> SearchAuthors(string searchTerm)
         {
-            return Task.FromResult(new List<Author>());
+            return Task.FromResult(new List<AuthorDto>());
         }
     }
 }

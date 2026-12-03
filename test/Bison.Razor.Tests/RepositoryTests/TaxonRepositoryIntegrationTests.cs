@@ -1,6 +1,7 @@
 using System.Data.Common;
-using Bison.Razor.domain_model;
-using Bison.Razor.Repositories;
+using Bison.Core.domain_model;
+using Bison.infrastructure.DTOs;
+using Bison.infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,7 +35,7 @@ public class TaxonRepositoryIntegrationTests : IDisposable
     public async Task CreateSingleTaxon()
     {
         //Arrange
-        Taxon taxon = new Taxon{Name = "Cool animal", Description = "EPIC ANIMAL"};
+        TaxonDto taxon = new TaxonDto{Name = "Cool animal", Description = "EPIC ANIMAL"};
 
         //Act
         await _taxonRepository.CreateTaxons([taxon]);
@@ -44,15 +45,15 @@ public class TaxonRepositoryIntegrationTests : IDisposable
         Assert.NotEmpty(records);
         Assert.Single(records);
 
-        CompareTaxons(taxon, records[0]);
+        CompareTaxonToDTO(taxon, records[0]);
     }
 
     [Fact]
     public async Task CreateMultipleTaxons()
     {
         //Arrange
-        Taxon taxon1 = new Taxon{Name = "Cool animal", Description = "EPIC ANIMAL"};
-        Taxon taxon2 = new Taxon{Name = "Cooler animal", Description = "SUPER EPIC ANIMAL"};
+        TaxonDto taxon1 = new TaxonDto { Name = "Cool animal", Description = "EPIC ANIMAL" };
+        TaxonDto taxon2 = new TaxonDto{Name = "Cooler animal", Description = "SUPER EPIC ANIMAL"};
 
         //Act
         await _taxonRepository.CreateTaxons([taxon1, taxon2]);
@@ -62,36 +63,38 @@ public class TaxonRepositoryIntegrationTests : IDisposable
         Assert.NotEmpty(records);
         Assert.Equal(2, records.Count);
 
-        var record1 = Assert.Single(records.Where(o => o.Id == taxon1.Id));
-        var record2 = Assert.Single(records.Where(o => o.Id == taxon2.Id));
+        var record1 = Assert.Single(records.Where(o => o.Name == taxon1.Name));
+        var record2 = Assert.Single(records.Where(o => o.Name == taxon2.Name));
 
-        CompareTaxons(taxon1, record1);
-        CompareTaxons(taxon2, record2);
+        CompareTaxonToDTO(taxon1, record1);
+        CompareTaxonToDTO(taxon2, record2);
     }
 
     [Fact]
     public async Task GetTaxonByValidId()
     {
         //Arrange
-        Taxon taxon1 = new Taxon{Name = "Cool animal", Description = "EPIC ANIMAL"};
-        Taxon taxon2 = new Taxon{Name = "Cooler animal", Description = "SUPER EPIC ANIMAL"};
+        TaxonDto taxon1 = new TaxonDto { Name = "Cool animal", Description = "EPIC ANIMAL" };
+        TaxonDto taxon2 = new TaxonDto { Name = "Cooler animal", Description = "SUPER EPIC ANIMAL" };
         await _taxonRepository.CreateTaxons([taxon1, taxon2]);
+        var records = await bc.Taxons.ToListAsync();
+        var taxon1Id = Assert.Single(records.Where(o => o.Name == taxon1.Name)).Id;
 
         //Act
-        var record = await _taxonRepository.getTaxon(taxon1.Id);
+        var record = await _taxonRepository.getTaxon(taxon1Id);
 
         //Assert
         Assert.NotNull(record);
 
-        CompareTaxons(taxon1, record);
+        CompareTaxonDTOs(taxon1, record);
     }
 
     [Fact]
     public async Task GetTaxonByInvalidId()
     {
         //Arrange
-        Taxon taxon1 = new Taxon{Name = "Cool animal", Description = "EPIC ANIMAL"};
-        Taxon taxon2 = new Taxon{Name = "Cooler animal", Description = "SUPER EPIC ANIMAL"};
+        TaxonDto taxon1 = new TaxonDto { Name = "Cool animal", Description = "EPIC ANIMAL" };
+        TaxonDto taxon2 = new TaxonDto { Name = "Cooler animal", Description = "SUPER EPIC ANIMAL" };
         await _taxonRepository.CreateTaxons([taxon1, taxon2]);
 
         //Act
@@ -105,8 +108,8 @@ public class TaxonRepositoryIntegrationTests : IDisposable
     public async Task GetAllTaxonsFromDatabase()
     {
         //Arrange
-        Taxon taxon1 = new Taxon{Name = "Cool animal", Description = "EPIC ANIMAL"};
-        Taxon taxon2 = new Taxon{Name = "Cooler animal", Description = "SUPER EPIC ANIMAL"};
+        TaxonDto taxon1 = new TaxonDto { Name = "Cool animal", Description = "EPIC ANIMAL" };
+        TaxonDto taxon2 = new TaxonDto { Name = "Cooler animal", Description = "SUPER EPIC ANIMAL" };
         await _taxonRepository.CreateTaxons([taxon1, taxon2]);
 
         //Act
@@ -115,11 +118,11 @@ public class TaxonRepositoryIntegrationTests : IDisposable
         //Assert
         Assert.NotEmpty(records);
 
-        var record1 = Assert.Single(records.Where(o => o.Id == taxon1.Id));
-        var record2 = Assert.Single(records.Where(o => o.Id == taxon2.Id));
+        var record1 = Assert.Single(records.Where(o => o.Name == taxon1.Name));
+        var record2 = Assert.Single(records.Where(o => o.Name == taxon2.Name));
 
-        CompareTaxons(taxon1, record1);
-        CompareTaxons(taxon2, record2);
+        CompareTaxonDTOs(taxon1, record1);
+        CompareTaxonDTOs(taxon2, record2);
     }
 
     [Fact]
@@ -135,14 +138,24 @@ public class TaxonRepositoryIntegrationTests : IDisposable
         Assert.Empty(records);
     }
 
-    private void CompareTaxons(Taxon tax1, Taxon tax2)
+    private void CompareTaxonToDTO(TaxonDto taxDto, Taxon tax)
     {
-        Assert.NotNull(tax1);
-        Assert.NotNull(tax1);
+        Assert.NotNull(taxDto);
+        Assert.NotNull(tax);
 
-        Assert.Equal(tax1.Id, tax2.Id);
-        Assert.Equal(tax1.Name, tax2.Name);
-        Assert.Equal(tax1.ancestor, tax2.ancestor);
+        Assert.Equal(taxDto.Name, tax.Name);
+        if (taxDto.ancestorId == 0)
+            Assert.Null(tax.ancestor);
+        else
+            Assert.Equal(taxDto.ancestorId, tax.ancestor?.Id);
+    }
+    private void CompareTaxonDTOs(TaxonDto taxDto1, TaxonDto taxDto2)
+    {
+        Assert.NotNull(taxDto1);
+        Assert.NotNull(taxDto2);
+
+        Assert.Equal(taxDto1.Name, taxDto2.Name);
+        Assert.Equal(taxDto1.ancestorId, taxDto2.ancestorId);
     }
 
     public void Dispose()

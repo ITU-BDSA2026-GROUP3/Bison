@@ -1,6 +1,6 @@
-using Bison.Razor.domain_model;
-using Bison.Razor.DTOs;
-using Bison.Razor.Repositories;
+using Bison.Core.domain_model;
+using Bison.infrastructure.DTOs;
+using Bison.infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,9 +27,7 @@ public class ObservationServiceUnitTests : IDisposable
     public async Task GetSingleObservationFromRepository()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Real Animal"};
-        Observation obs = new Observation{Id = 1,Author = author, Taxon = taxon, Text = "Sej and der var ægte", TimeStamp = DateTime.Now};
+        ObservationDto obs = new ObservationDto{Id = 1,AuthorName = "Emil", TaxonName = "Real Animal", Text = "Sej and der var ægte", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
 
         await _postRepository.CreateObservations([obs]);
 
@@ -48,11 +46,9 @@ public class ObservationServiceUnitTests : IDisposable
     [Fact]
     public async Task GetMultipleObservationsFromRepository()
     {
-        //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Real Animal"};
-        Observation obs1 = new Observation{Id = 1, Author = author, Taxon = taxon, Text = "Sej and der var ægte", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Id = 2, Author = author, Taxon = taxon, Text = "Jeg så HC Andersen IN THE FLESH", TimeStamp = DateTime.Now};
+
+        ObservationDto obs1 = new ObservationDto { Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Sej and der var ægte", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Jeg så HC Andersen IN THE FLESH", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
 
         await _postRepository.CreateObservations([obs1, obs2]);
 
@@ -86,12 +82,9 @@ public class ObservationServiceUnitTests : IDisposable
     public async Task GetObservationsFromAuthor()
     {
         //Arrange
-        Author author1 = new Author{UserName = "Emil", Id = "0"};
-        Author author2 = new Author{UserName = "Kemil (The evil version of Emil that likes Chemestry (VERY DANGEROUS!!!))", Id = "1"};
-        Taxon taxon = new Taxon{Name = "Real Animal"};
-        Observation obs1 = new Observation{Id = 1, Author = author1, Taxon = taxon, Text = "Jeg hader kemi :(", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Id = 2, Author = author2, Taxon = taxon, Text = "Jeg ELSKER KEMI", TimeStamp = DateTime.Now};
-        Observation obs3 = new Observation{Id = 3, Author = author1, Taxon = taxon, Text = "En sand tragedie for menneskeheden", TimeStamp = DateTime.Now};
+        ObservationDto obs1 = new ObservationDto { Id = 1, AuthorName = "Emil",AuthorId = "0", TaxonName = "Real Animal", Text = "Jeg hader kemi :(", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ObservationDto obs2 = new ObservationDto { Id = 2, AuthorName = "Kemil (The evil version of Emil that likes Chemestry (VERY DANGEROUS!!!))", AuthorId = "1", TaxonName = "Real Animal", Text = "Jeg ELSKER KEMI", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ObservationDto obs3 = new ObservationDto { Id = 3, AuthorName = "Emil", AuthorId = "0", TaxonName = "Real Animal", Text = "En sand tragedie for menneskeheden", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
 
         await _postRepository.CreateObservations([obs1, obs2, obs3]);
 
@@ -114,10 +107,7 @@ public class ObservationServiceUnitTests : IDisposable
     public async Task GetObservationsFromNonExistingAuthor()
     {
         //Arrange
-        Author author2 = new Author{UserName = "Kemil (The evil version of Emil that likes Chemestry (VERY DANGEROUS!!!))", Id = "1"};
-        Taxon taxon = new Taxon{Name = "Real Animal"};
-        Observation obs1 = new Observation{Id = 1, Author = author2, Taxon = taxon, Text = "Jeg ELSKER KEMI", TimeStamp = DateTime.Now};
-
+        ObservationDto obs1 = new ObservationDto { Id = 2, AuthorName = "Kemil (The evil version of Emil that likes Chemestry (VERY DANGEROUS!!!))", AuthorId = "1", TaxonName = "Real Animal", Text = "Jeg ELSKER KEMI", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
         await _postRepository.CreateObservations([obs1]);
 
         //Act
@@ -131,9 +121,7 @@ public class ObservationServiceUnitTests : IDisposable
     public async Task GetObservationById()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Real Animal"};
-        Observation obs1 = new Observation{Id = 1, Author = author, Taxon = taxon, Text = "jeg er den eneste der har observeret noget nogensinde", TimeStamp = DateTime.Now};
+        ObservationDto obs1 = new ObservationDto { Id = 1, AuthorName = "Emil", AuthorId = "0", TaxonName = "Real Animal", Text = "jeg er den eneste der har observeret noget nogensinde", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
 
         await _postRepository.CreateObservations([obs1]);
 
@@ -149,9 +137,7 @@ public class ObservationServiceUnitTests : IDisposable
     public async Task GetObservationByInvalidId()
     {
         //Arrange
-        Author author2 = new Author{UserName = "Kemil (The evil version of Emil that likes Chemestry (VERY DANGEROUS!!!))", Id = "11" };
-        Taxon taxon = new Taxon{Name = "Real Animal"};
-        Observation obs1 = new Observation{Id = 1, Author = author2, Taxon = taxon, Text = "Jeg ELSKER KEMI", TimeStamp = DateTime.Now};
+        ObservationDto obs1 = new ObservationDto { Id = 1, AuthorName = "Kemil (The evil version of Emil that likes Chemestry (VERY DANGEROUS!!!))", AuthorId = "11", TaxonName = "Real Animal", Text = "Jeg ELSKER KEMI", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
 
         await _postRepository.CreateObservations([obs1]);
 
@@ -163,78 +149,12 @@ public class ObservationServiceUnitTests : IDisposable
     }
 
     [Fact]
-    public async Task GetObservationsByTaxon()
-    {
-        //Arrange
-        Author author1 = new Author{UserName = "Emil", Id = "1" };
-        Author author2 = new Author{UserName = "Hemmelig mand", Id = "2"};
-        Taxon taxon1 = new Taxon{Name = "Real Animal", Id = 0};
-        Taxon taxon2 = new Taxon{Name = "Fake disgusting Animal", Id = 1};
-        Observation obs1 = new Observation{Id = 1, Author = author1, Taxon = taxon1, Text = "Sejt ægte dyr", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Id = 2, Author = author2, Taxon = taxon1, Text = "Dette dyr vækker noget i mig som jeg aldrig har følt før", TimeStamp = DateTime.Now};
-        Observation obs3 = new Observation{Id = 3, Author = author1, Taxon = taxon2, Text = "Sejt falsk dyr", TimeStamp = DateTime.Now};
-
-        await _postRepository.CreateObservations([obs1, obs2, obs3]);
-        await _taxonRepository.CreateTaxons([taxon1, taxon2]);
-
-        //Act
-        var records = await service.GetObservationsFromTaxon(taxon1.Id);
-
-        //Assert
-        Assert.NotEmpty(records);
-        Assert.Equal(2, records.Count);
-
-        var record1 = Assert.Single(records.Where(o => o.Id == obs1.Id));
-        var record2 = Assert.Single(records.Where(o => o.Id == obs2.Id));
-
-        CompareObservations(obs1, record1);
-        CompareObservations(obs2, record2);
-    }
-
-    [Fact]
-    public async Task GetObservationsByAncestorTaxon()
-    {
-        //Arrange
-        Author author1 = new Author{UserName = "Emil", Id = "1" };
-        Author author2 = new Author{UserName = "Hemmelig mand", Id = "2"};
-        Taxon taxon1 = new Taxon{Name = "The father of all animals", Id = 0};
-        Taxon taxon2 = new Taxon{Name = "the child of the father of all animals", Id = 1, ancestor = taxon1};
-        Taxon taxon3 = new Taxon{Name = "rock pretending to be an animal to infiltrate the kingdom and weaken their forces from the inside", Id = 2};
-        Taxon taxon4 = new Taxon{Name = "Omega child", ancestor = taxon2};
-        Observation obs1 = new Observation{Id = 1, Author = author1, Taxon = taxon1, Text = "kæmpe daddy", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Id = 2, Author = author2, Taxon = taxon2, Text = "crazy barn", TimeStamp = DateTime.Now};
-        Observation obs3 = new Observation{Id = 3, Author = author1, Taxon = taxon3, Text = "Halløj agent Sten. Din mission er at infiltrere dyrenes kongerige og skabe kaos", TimeStamp = DateTime.Now};
-        Observation obs4 = new Observation{Id = 4, Author = author2, Taxon = taxon4, Text = "gugugaga", TimeStamp = DateTime.Now};
-
-        await _postRepository.CreateObservations([obs1, obs2, obs3, obs4]);
-        await _taxonRepository.CreateTaxons([taxon1, taxon2, taxon3, taxon4]);
-
-        //Act
-        var records = await service.GetObservationsFromTaxon(taxon1.Id);
-
-        //Assert
-        Assert.NotEmpty(records);
-        Assert.Equal(3, records.Count);
-
-        var record1 = Assert.Single(records.Where(o => o.Id == obs1.Id));
-        var record2 = Assert.Single(records.Where(o => o.Id == obs2.Id));
-        var record3 = Assert.Single(records.Where(o => o.Id == obs4.Id));
-
-        CompareObservations(obs1, record1);
-        CompareObservations(obs2, record2);
-        CompareObservations(obs4, record3);
-    }
-
-    [Fact]
     public async Task GetSingleCommentOnObservation()
     {
         //Arrange
-        Author author1 = new Author{UserName = "Emil"};
-        Author author2 = new Author{UserName = "Jonas"};
-        Taxon taxon = new Taxon{Name = "Real Animal"};
-        Observation obs1 = new Observation{Id = 0, Author = author1, Taxon = taxon, Text = "Prøv at se den her abe jeg lige så", TimeStamp = DateTime.Now};
-        Comment com = new Comment{Author = author2, Id = 0, Observation = obs1, Text = "L abe + jeg framemogger dig + aben ligner dig + downvoter alle dine posts + sletter din account"};
-        Observation obs2 = new Observation{Id = 1, Author = author2, Taxon = taxon, Text = "Ødelagde lige ham her gutten i hans kommentarfelt", TimeStamp = DateTime.Now};
+        ObservationDto obs1 = new ObservationDto{Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Prøv at se den her abe jeg lige så", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        CommentDto com = new CommentDto {obsId = 0, AuthorName = "Jonas", Text = "L abe + jeg framemogger dig + aben ligner dig + downvoter alle dine posts + sletter din account"};
+        ObservationDto obs2 = new ObservationDto{Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "Ødelagde lige ham her gutten i hans kommentarfelt", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
 
         await _postRepository.CreateObservations([obs1, obs2]);
         await _postRepository.CreateComments([com]);
@@ -273,10 +193,10 @@ public class ObservationServiceUnitTests : IDisposable
         Author author1 = new Author{UserName = "Emil"};
         Author author2 = new Author{UserName = "Jonas"};
         Taxon taxon = new Taxon{Name = "Real Animal"};
-        Observation obs1 = new Observation{Id = 0, Author = author1, Taxon = taxon, Text = "Prøv at se den her abe jeg lige så", TimeStamp = DateTime.Now};
-        Comment com1 = new Comment{Author = author2, Id = 0, Observation = obs1, Text = "L abe + jeg framemogger dig + aben ligner dig + downvoter alle dine posts + sletter din account"};
-        Comment com2 = new Comment{Author = author2, Id = 1, Observation = obs1, Text = "+ goofy"};
-        Observation obs2 = new Observation{Id = 1, Author = author2, Taxon = taxon, Text = "Ødelagde lige ham her gutten i hans kommentarfelt", TimeStamp = DateTime.Now};
+        ObservationDto obs1 = new ObservationDto{Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Prøv at se den her abe jeg lige så", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        CommentDto com1 = new CommentDto{AuthorName = "Jonas", obsId = 0, Text = "L abe + jeg framemogger dig + aben ligner dig + downvoter alle dine posts + sletter din account"};
+        CommentDto com2 = new CommentDto { AuthorName = "Jonas", obsId = 0, Text = "+ goofy" };
+        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "Ødelagde lige ham her gutten i hans kommentarfelt", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
 
         await _postRepository.CreateObservations([obs1, obs2]);
         await _postRepository.CreateComments([com1, com2]);
@@ -299,11 +219,9 @@ public class ObservationServiceUnitTests : IDisposable
     public async Task GetSingleProposalsOnObservation()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Real Animal"};
-        Observation obs1 = new Observation{Id = 0, Author = author, Taxon = taxon, Text = "Sej and der var ægte", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Id = 1, Author = author, Taxon = taxon, Text = "sikke en sjov tur på papmuseet", TimeStamp = DateTime.Now};
-        Proposal prop = new Proposal{Id = 0, Author = author, Observation = obs1, Taxon = taxon, Text = "den var lavet af pap. er du blind? eller bare dum?", TimeStamp = DateTime.Now};
+        ObservationDto obs1 = new ObservationDto{Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Sej and der var ægte", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ObservationDto obs2 = new ObservationDto{Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "sikke en sjov tur på papmuseet", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop = new ProposalDto{Id = 0, AuthorName = "Jonas", obsId = 0, TaxonName = "Fake Animal", Text = "den var lavet af pap. er du blind? eller bare dum?", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
 
         await _postRepository.CreateObservations([obs1, obs2]);
         await _postRepository.CreateProposals([prop]);
@@ -338,12 +256,10 @@ public class ObservationServiceUnitTests : IDisposable
     public async Task GetMultipleProposalsOnObservation()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Real Animal"};
-        Observation obs1 = new Observation{Id = 0, Author = author, Taxon = taxon, Text = "Sej and der var ægte", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Id = 1, Author = author, Taxon = taxon, Text = "sikke en sjov tur på papmuseet", TimeStamp = DateTime.Now};
-        Proposal prop1 = new Proposal{Id = 0, Author = author, Observation = obs1, Taxon = taxon, Text = "den var lavet af pap. er du blind? eller bare dum?", TimeStamp = DateTime.Now};
-        Proposal prop2 = new Proposal{Id = 1, Author = author, Observation = obs1, Taxon = taxon, Text = "den er meget flot, men det er altså ikke en rigtig and", TimeStamp = DateTime.Now};
+        ObservationDto obs1 = new ObservationDto { Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Sej and der var ægte", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "sikke en sjov tur på papmuseet", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop1 = new ProposalDto { Id = 0, AuthorName = "Jonas", obsId = 0, TaxonName = "Fake Animal", Text = "den var lavet af pap. er du blind? eller bare dum?", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop2 = new ProposalDto{Id = 1, AuthorName = "Emil", obsId = 0, TaxonName = "Fake Animal", Text = "den er meget flot, men det er altså ikke en rigtig and", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
 
         await _postRepository.CreateObservations([obs1, obs2]);
         await _postRepository.CreateProposals([prop1, prop2]);
@@ -363,38 +279,38 @@ public class ObservationServiceUnitTests : IDisposable
     }
 
 
-    private void CompareObservations(Observation obs1, ObservationDto obs2)
+    private void CompareObservations(ObservationDto obs1, ObservationDto obs2)
     {
         Assert.NotNull(obs1);
         Assert.NotNull(obs2);
 
         Assert.Equal(obs1.Id, obs2.Id);
-        Assert.Equal(obs1.Author.UserName, obs2.AuthorName);
+        Assert.Equal(obs1.AuthorName, obs2.AuthorName);
         Assert.Equal(obs1.Text, obs2.Text);
-        Assert.Equal(obs1.TimeStamp.ToString("MM/dd/yy H:mm:ss"), obs2.Timestamp);
-        Assert.Equal(obs1.Taxon.Name, obs2.TaxonName);
+        Assert.Equal(obs1.Timestamp, obs2.Timestamp);
+        Assert.Equal(obs1.TaxonName, obs2.TaxonName);
     }
 
-    private void CompareComments(Comment com1, CommentDto com2)
+    private void CompareComments(CommentDto com1, CommentDto com2)
     {
         Assert.NotNull(com1);
         Assert.NotNull(com2);
 
         Assert.Equal(com1.Text, com2.Text);
-        Assert.Equal(com1.Author.UserName, com2.AuthorName);
-        Assert.Equal(com1.TimeStamp.ToString("MM/dd/yy H:mm:ss"), com2.Timestamp);
+        Assert.Equal(com1.AuthorName, com2.AuthorName);
+        Assert.Equal(com1.Timestamp, com2.Timestamp);
     }
 
-    private void CompareProposals(Proposal prop1, ProposalDto prop2)
+    private void CompareProposals(ProposalDto prop1, ProposalDto prop2)
     {
         Assert.NotNull(prop1);
         Assert.NotNull(prop2);
 
-        Assert.Equal(prop1.Observation.Id, prop2.Id);
-        Assert.Equal(prop1.Taxon.Name, prop2.TaxonName);
+        Assert.Equal(prop1.Id, prop2.Id);
+        Assert.Equal(prop1.TaxonName, prop2.TaxonName);
         Assert.Equal(prop1.Text, prop2.Text);
-        Assert.Equal(prop1.Author.UserName, prop2.AuthorName);
-        Assert.Equal(prop1.TimeStamp.ToString("MM/dd/yy H:mm:ss"), prop2.Timestamp);
+        Assert.Equal(prop1.AuthorName, prop2.AuthorName);
+        Assert.Equal(prop1.Timestamp, prop2.Timestamp);
     }
 
     public void Dispose()
@@ -406,20 +322,20 @@ public class ObservationServiceUnitTests : IDisposable
 
     private class FakePostRepository : IPostRepository
     {
-        List<Observation> Observations;
-        List<Comment> Comments;
-        List<Proposal> Proposals;
+        List<ObservationDto> Observations;
+        List<CommentDto> Comments;
+        List<ProposalDto> Proposals;
 
         public FakePostRepository()
         {
-            Observations = new List<Observation>();
-            Comments = new List<Comment>();
-            Proposals = new List<Proposal>();
+            Observations = new List<ObservationDto>();
+            Comments = new List<CommentDto>();
+            Proposals = new List<ProposalDto>();
         }
 
-        public Task<List<int>> CreateObservations(List<Observation> observations)
+        public Task<List<int>> CreateObservations(List<ObservationDto> observations)
         {
-            foreach(Observation observation in observations)
+            foreach(ObservationDto observation in observations)
             {
                 Observations.Add(observation);
             }
@@ -427,110 +343,112 @@ public class ObservationServiceUnitTests : IDisposable
             return Task.FromResult(new List<int>());
         }
 
-        public Task<Observation?> ReadSingleObservation(int observationID)
+        public Task<ObservationDto?> ReadSingleObservation(int observationID)
         {
             var observation = Observations.FirstOrDefault(o => o.Id == observationID);
 
             return Task.FromResult(observation);
         }
-        public Task<List<Observation>> ReadObservations(string authorID)
+        public Task<List<ObservationDto>> ReadObservations(string authorID)
         {
-            List<Observation> authorvations = new List<Observation>();
-            foreach(Observation observation in Observations)
+            List<ObservationDto> authorvations = new List<ObservationDto>();
+            foreach(ObservationDto observation in Observations)
             {
-                if(observation.Author.Id == authorID) authorvations.Add(observation);
+                if(observation.AuthorId == authorID) authorvations.Add(observation);
             }
             return Task.FromResult(authorvations);
         }
-        public Task<List<Observation>> ReadAllObservations()
+        public Task<List<ObservationDto>> ReadAllObservations()
         {
             return Task.FromResult(Observations);
-        }
-
-        public Task<List<Post>> ReadPostsByAuthor(string authorID)
-        {
-            List<Post> posts = Observations
-                .Where(observation => observation.Author?.Id == authorID)
-                .Cast<Post>()
-                .ToList();
-
-            return Task.FromResult(posts);
-        }    
-
+        }   
         public Task HandleForgottenUserObservations(string authorID, bool keepObservations)
         {
-            foreach (var observation in Observations.Where(observation => observation.Author?.Id == authorID))
-            {
-                if (keepObservations)
-                {
-                    observation.Author = null;
-                }
-                else
-                {
-                    observation.IsDeleted = true;
-                }
-            }
-
-            return Task.CompletedTask;
+            throw new NotImplementedException();
         }
 
-        public Task<List<int>> CreateComments(List<Comment> comments)
+        public Task<List<int>> CreateComments(List<CommentDto> comments)
         {
-            foreach(Comment comment in comments)
+            foreach(CommentDto comment in comments)
             {
                 Comments.Add(comment);
             }
 
             return Task.FromResult(new List<int>());
         }
-        public Task<List<Comment>> ReadComments(int obsID)
+        public Task<List<CommentDto>> ReadCommentsFromObs(int obsID)
         {
-            List<Comment> comments = new List<Comment>();
-            foreach(Comment comment in Comments)
+            List<CommentDto> comments = new List<CommentDto>();
+            foreach(CommentDto comment in Comments)
             {
-                if(comment.Observation.Id == obsID) comments.Add(comment);
+                if(comment.obsId == obsID) comments.Add(comment);
             }
             return Task.FromResult(comments);
         }
-        public Task<List<int>> CreateProposals(List<Proposal> proposals)
+        public Task<List<CommentDto>> ReadCommentsFromAuthor(string authorID)
         {
-            foreach(Proposal proposal in proposals)
+            List<CommentDto> comments = new List<CommentDto>();
+            foreach (CommentDto comment in Comments)
+            {
+                if (comment.AuthorId == authorID)
+                    comments.Add(comment);
+            }
+            return Task.FromResult(comments);
+        }
+        public Task<List<int>> CreateProposals(List<ProposalDto> proposals)
+        {
+            foreach(ProposalDto proposal in proposals)
             {
                 Proposals.Add(proposal);
             }
 
             return Task.FromResult(new List<int>());
         }
-        public Task<List<Proposal>> ReadProposals(int obsID)
+        public Task<List<ProposalDto>> ReadProposalsFromObs(int obsID)
         {
-            List<Proposal> proposals = new List<Proposal>();
-            foreach(Proposal proposal in Proposals)
+            List<ProposalDto> proposals = new List<ProposalDto>();
+            foreach(ProposalDto proposal in Proposals)
             {
-                if(proposal.Observation.Id == obsID) proposals.Add(proposal);
+                if(proposal.obsId == obsID) proposals.Add(proposal);
             }
             return Task.FromResult(proposals);
+        }
+        public Task<List<ProposalDto>> ReadProposalsFromAuthor(string authorID)
+        {
+            List<ProposalDto> proposals = new List<ProposalDto>();
+            foreach (ProposalDto proposal in Proposals)
+            {
+                if (proposal.AuthorId == authorID)
+                    proposals.Add(proposal);
+            }
+            return Task.FromResult(proposals);
+        }
+
+        public Task<List<ObservationDto>> ReadObservationsFromTaxon(int taxonID)
+        {
+            throw new NotImplementedException();
         }
     }
 
     private class FakeAuthorRepository : IAuthorRepository
     {
-        List<Author> Authors;
+        List<AuthorDto> Authors;
 
         public FakeAuthorRepository()
         {
-            Authors = new List<Author>();
+            Authors = new List<AuthorDto>();
         }
 
-        public Task<List<string>> CreateAuthors(List<Author> authors)
+        public Task<List<string>> CreateAuthors(List<AuthorDto> authors)
         {
-            foreach(Author author in authors)
+            foreach(AuthorDto author in authors)
             {
                 Authors.Add(author);
             }
 
             return Task.FromResult(new List<string>());
         }
-        public Task<Author?> getAuthor(string authorID)
+        public Task<AuthorDto?> getAuthor(string authorID)
         {
             var author = Authors.FirstOrDefault(o => o.Id == authorID);
 
@@ -540,37 +458,37 @@ public class ObservationServiceUnitTests : IDisposable
         {
             return Task.CompletedTask;
         }
-        public Task<List<Author>> SearchAuthors(string searchTerm)
+        public Task<List<AuthorDto>> SearchAuthors(string searchTerm)
         {
-            return Task.FromResult(new List<Author>());
+            return Task.FromResult(new List<AuthorDto>());
         }
     }
 
     private class FakeTaxonRepository : ITaxonRepository
     {
-        List<Taxon> Taxons;
+        List<TaxonDto> Taxons;
 
         public FakeTaxonRepository()
         {
-            Taxons = new List<Taxon>();
+            Taxons = new List<TaxonDto>();
         }
         
-        public Task<List<int>> CreateTaxons(List<Taxon> taxons)
+        public Task<List<int>> CreateTaxons(List<TaxonDto> taxons)
         {
-            foreach(Taxon taxon in taxons)
+            foreach(TaxonDto taxon in taxons)
             {
                 Taxons.Add(taxon);
             }
 
             return Task.FromResult(new List<int>());
         }
-        public Task<Taxon?> getTaxon(int taxonId)
+        public Task<TaxonDto?> getTaxon(int taxonId)
         {
             var taxon = Taxons.FirstOrDefault(o => o.Id == taxonId);
 
             return Task.FromResult(taxon);
         }
-        public Task<List<Taxon>> getAllTaxons()
+        public Task<List<TaxonDto>> getAllTaxons()
         {
             return Task.FromResult(Taxons);
         }

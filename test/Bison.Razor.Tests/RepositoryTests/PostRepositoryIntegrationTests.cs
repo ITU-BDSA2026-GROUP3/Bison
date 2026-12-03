@@ -1,6 +1,7 @@
 using System.Data.Common;
-using Bison.Razor.domain_model;
-using Bison.Razor.Repositories;
+using Bison.Core.domain_model;
+using Bison.infrastructure.DTOs;
+using Bison.infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,6 +26,7 @@ public class PostRepositoryIntegrationTests : IDisposable
 
         bc = new BisonContext(_contextOptions);
 
+        bc.Database.EnsureDeleted();
         bc.Database.EnsureCreated();
 
         _postRepository = new PostRepository(bc);
@@ -34,9 +36,11 @@ public class PostRepositoryIntegrationTests : IDisposable
     public async Task CreateSingleObservation()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon { Id = 1, Name = "Taxon" };
+        bc.AddRange(author, taxon);
+        await bc.SaveChangesAsync();
+        ObservationDto obs = new ObservationDto { Id = 1, AuthorName = "Emil", AuthorId = "testId", TaxonName = "Taxon", TaxonId = 1, Text = "I observe"};
 
         //Act
         await _postRepository.CreateObservations([obs]);
@@ -46,17 +50,20 @@ public class PostRepositoryIntegrationTests : IDisposable
         Assert.NotEmpty(records);
         Assert.Single(records);
 
-        CompareObservations(obs, records[0]);
+        CompareObservationToDTO(obs, records[0]);
     }
 
     [Fact]
     public async Task CreateMultipleObservations()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs1 = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Author = author, Taxon = taxon, Text = "I observed", TimeStamp = DateTime.Now};
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon {Id = 1, Name = "Taxon" };
+        bc.AddRange(author, taxon);
+        await bc.SaveChangesAsync();
+
+        ObservationDto obs1 = new ObservationDto{Id = 1, AuthorName = "Emil", AuthorId = "testId", TaxonName = "Taxon", TaxonId = 1, Text = "I observe"};
+        ObservationDto obs2 = new ObservationDto{Id = 2, AuthorName = "Emil", AuthorId = "testId", TaxonName = "Taxon", TaxonId = 1, Text = "I observed"};
 
         //Act
         await _postRepository.CreateObservations([obs1, obs2]);
@@ -66,21 +73,24 @@ public class PostRepositoryIntegrationTests : IDisposable
         Assert.NotEmpty(records);
         Assert.Equal(2, records.Count);
 
-        var record1 = Assert.Single(records.Where(o => o.Id == obs1.Id));
-        var record2 = Assert.Single(records.Where(o => o.Id == obs2.Id));
+        var record1 = Assert.Single(records.Where(o => o.Text == obs1.Text));
+        var record2 = Assert.Single(records.Where(o => o.Text == obs2.Text));
 
-        CompareObservations(obs1, record1);
-        CompareObservations(obs2, record2);
+        CompareObservationToDTO(obs1, record1);
+        CompareObservationToDTO(obs2, record2);
     }
 
     [Fact]
     public async Task GetObservationByValidId()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs1 = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Author = author, Taxon = taxon, Text = "I observed", TimeStamp = DateTime.Now};
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon { Id = 1, Name = "Taxon" };
+        bc.AddRange(author, taxon);
+        await bc.SaveChangesAsync();
+
+        ObservationDto obs1 = new ObservationDto { Id = 1, AuthorName = "Emil", AuthorId = "testId", TaxonName = "Taxon", TaxonId = 1, Text = "I observe" };
+        ObservationDto obs2 = new ObservationDto { Id = 2, AuthorName = "Emil", AuthorId = "testId", TaxonName = "Taxon", TaxonId = 1, Text = "I observed" };
         await _postRepository.CreateObservations([obs1, obs2]);
 
         //Act
@@ -88,18 +98,21 @@ public class PostRepositoryIntegrationTests : IDisposable
 
         //Assert
         Assert.NotNull(record);
-        
-        CompareObservations(obs1, record);
+
+        CompareObservationDTOs(obs1, record);
     }
 
     [Fact]
     public async Task GetObservationByInvalidId()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
-        await _postRepository.CreateObservations([obs]);
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon { Id = 1, Name = "Taxon" };
+        bc.AddRange(author, taxon);
+        await bc.SaveChangesAsync();
+
+        ObservationDto obs1 = new ObservationDto { Id = 1, AuthorName = "Emil", AuthorId = "testId", TaxonName = "Taxon", TaxonId = 1, Text = "I observe" };
+        await _postRepository.CreateObservations([obs1]);
 
         //Act
         var record = await _postRepository.ReadSingleObservation(-51515);
@@ -112,10 +125,14 @@ public class PostRepositoryIntegrationTests : IDisposable
     public async Task GetAllObservationsFromDatabase()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs1 = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Author = author, Taxon = taxon, Text = "I observed", TimeStamp = DateTime.Now};
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon { Id = 1, Name = "Taxon" };
+        bc.AddRange(author, taxon);
+        await bc.SaveChangesAsync();
+
+        ObservationDto obs1 = new ObservationDto { Id = 1, AuthorName = "Emil", AuthorId = "testId", TaxonName = "Taxon", TaxonId = 1, Text = "I observe" };
+        ObservationDto obs2 = new ObservationDto { Id = 2, AuthorName = "Emil", AuthorId = "testId", TaxonName = "Taxon", TaxonId = 1, Text = "I observed" };
+
         await _postRepository.CreateObservations([obs1, obs2]);
 
         //Act
@@ -128,8 +145,8 @@ public class PostRepositoryIntegrationTests : IDisposable
         var record1 = Assert.Single(records.Where(o => o.Id == obs1.Id));
         var record2 = Assert.Single(records.Where(o => o.Id == obs2.Id));
 
-        CompareObservations(obs1, record1);
-        CompareObservations(obs2, record2);
+        CompareObservationDTOs(obs1, record1);
+        CompareObservationDTOs(obs2, record2);
     }
 
     [Fact]
@@ -148,10 +165,13 @@ public class PostRepositoryIntegrationTests : IDisposable
     public async Task CreateSingleComment()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
-        Comment com = new Comment{Author = author, Observation = obs, Text = "I cant believe you just did that"};
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon { Id = 1, Name = "Taxon" };
+        Observation obs = new Observation { Id = 1, Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now };
+        bc.AddRange(author, taxon, obs);
+        await bc.SaveChangesAsync();
+
+        CommentDto com = new CommentDto{AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "I cant believe you just did that"};
 
         //Act
         await _postRepository.CreateComments([com]);
@@ -161,18 +181,21 @@ public class PostRepositoryIntegrationTests : IDisposable
         Assert.NotEmpty(records);
         Assert.Single(records);
 
-        CompareComments(com, records[0]);
+        CompareCommentToDTO(com, records[0]);
     }
 
     [Fact]
     public async Task CreateMultipleComments()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
-        Comment com1 = new Comment{Author = author, Observation = obs, Text = "I cant believe you just did that"};
-        Comment com2 = new Comment{Author = author, Observation = obs, Text = "He didn't just do what i think he did did he?"};
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon { Id = 1, Name = "Taxon" };
+        Observation obs = new Observation { Id = 1, Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now };
+        bc.AddRange(author, taxon, obs);
+        await bc.SaveChangesAsync();
+
+        CommentDto com1 = new CommentDto {AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "I cant believe you just did that" };
+        CommentDto com2 = new CommentDto {AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "He didn't just do what i think he did did he?" };
 
         //Act
         await _postRepository.CreateComments([com1, com2]);
@@ -182,79 +205,87 @@ public class PostRepositoryIntegrationTests : IDisposable
         Assert.NotEmpty(records);
         Assert.Equal(2, records.Count);
 
-        var record1 = Assert.Single(records.Where(o => o.Id == com1.Id));
-        var record2 = Assert.Single(records.Where(o => o.Id == com2.Id));
+        var record1 = Assert.Single(records.Where(o => o.Text == com1.Text));
+        var record2 = Assert.Single(records.Where(o => o.Text == com2.Text));
 
-        CompareComments(com1, record1);
-        CompareComments(com2, record2);
+        CompareCommentToDTO(com1, record1);
+        CompareCommentToDTO(com2, record2);
     }
 
     [Fact]
     public async Task GetSingleCommentFromObservation()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs1 = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Author = author, Taxon = taxon, Text = "I observe but again", TimeStamp = DateTime.Now};
-        Comment com = new Comment{Author = author, Observation = obs1, Text = "I cant believe you just did that"};
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon { Id = 1, Name = "Taxon" };
+        Observation obs = new Observation { Id = 1, Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now };
+        bc.AddRange(author, taxon, obs);
+        await bc.SaveChangesAsync();
+
+        CommentDto com = new CommentDto {AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "I cant believe you just did that" };
 
         await _postRepository.CreateComments([com]);
 
         //Act
-        var records = await _postRepository.ReadComments(obs1.Id);
+        var records = await _postRepository.ReadCommentsFromObs(obs.Id);
 
         //Assert
         Assert.NotEmpty(records);
         Assert.Single(records);
 
-        CompareComments(com, records[0]);
+        CompareCommentDTOs(com, records[0]);
     }
 
     [Fact]
     public async Task GetMultipleCommentsFromObservation()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs1 = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Author = author, Taxon = taxon, Text = "I observe but again", TimeStamp = DateTime.Now};
-        Comment com1 = new Comment{Author = author, Observation = obs1, Text = "I cant believe you just did that"};
-        Comment com2 = new Comment{Author = author, Observation = obs2, Text = "Someone has to stop him"};
-        Comment com3 = new Comment{Author = author, Observation = obs1, Text = "his power is nearly incomprehensable"};
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon { Id = 1, Name = "Taxon" };
+        Observation obs1 = new Observation { Id = 1, Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now };
+        Observation obs2 = new Observation { Id = 2, Author = author, Taxon = taxon, Text = "I observe but again", TimeStamp = DateTime.Now };
+        bc.AddRange(author, taxon, obs1, obs2);
+        await bc.SaveChangesAsync();
+
+        CommentDto com1 = new CommentDto { Id = 0, AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "I cant believe you just did that" };
+        CommentDto com2 = new CommentDto { Id = 1, AuthorName = "Emil", AuthorId = "testId", obsId = 2, Text = "Someone has to stop him" };
+        CommentDto com3 = new CommentDto { Id = 2, AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "his power is nearly incomprehensable" };
 
         await _postRepository.CreateComments([com1, com2, com3]);
 
         //Act
-        var records = await _postRepository.ReadComments(obs1.Id);
+        var records = await _postRepository.ReadCommentsFromObs(obs1.Id);
 
         //Assert
         Assert.NotEmpty(records);
         Assert.Equal(2, records.Count);
 
-        var record1 = Assert.Single(records.Where(o => o.Id == com1.Id));
-        var record2 = Assert.Single(records.Where(o => o.Id == com3.Id));
+        var record1 = Assert.Single(records.Where(o => o.Text == com1.Text));
+        var record2 = Assert.Single(records.Where(o => o.Text == com3.Text));
 
-        CompareComments(com1, record1);
-        CompareComments(com3, record2);
+        CompareCommentDTOs(com1, record1);
+        CompareCommentDTOs(com3, record2);
     }
 
     [Fact]
     public async Task GetCommentsFromNonExistingObservation()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs1 = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Author = author, Taxon = taxon, Text = "I observe but again", TimeStamp = DateTime.Now};
-        Comment com1 = new Comment{Author = author, Observation = obs1, Text = "I cant believe you just did that"};
-        Comment com2 = new Comment{Author = author, Observation = obs2, Text = "Someone has to stop him"};
-        Comment com3 = new Comment{Author = author, Observation = obs1, Text = "his power is nearly incomprehensable"};
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon { Id = 1, Name = "Taxon" };
+        Observation obs1 = new Observation { Id = 1, Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now };
+        Observation obs2 = new Observation { Id = 2, Author = author, Taxon = taxon, Text = "I observe but again", TimeStamp = DateTime.Now };
+        bc.AddRange(author, taxon, obs1, obs2);
+        await bc.SaveChangesAsync();
+
+        CommentDto com1 = new CommentDto { Id = 0, AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "I cant believe you just did that" };
+        CommentDto com2 = new CommentDto { Id = 1, AuthorName = "Emil", AuthorId = "testId", obsId = 2, Text = "Someone has to stop him" };
+        CommentDto com3 = new CommentDto { Id = 2, AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "his power is nearly incomprehensable" };
 
         await _postRepository.CreateComments([com1, com2, com3]);
 
         //Act
-        var records = await _postRepository.ReadComments(-123454321);
+        var records = await _postRepository.ReadCommentsFromObs(-123454321);
 
         //Assert
         Assert.Empty(records);
@@ -264,10 +295,13 @@ public class PostRepositoryIntegrationTests : IDisposable
     public async Task CreateSingleProposal()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
-        Proposal prop = new Proposal{Author = author, Observation = obs, Text = "Yes you did, and it was an animal", Taxon = taxon};
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon { Id = 1, Name = "Taxon" };
+        Observation obs = new Observation {Id = 1, Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now };
+        bc.AddRange(author, taxon, obs);
+        await bc.SaveChangesAsync();
+
+        ProposalDto prop = new ProposalDto{AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "Yes you did, and it was an animal", TaxonName = "Taxon", TaxonId = 1};
 
         //Act
         await _postRepository.CreateProposals([prop]);
@@ -277,18 +311,21 @@ public class PostRepositoryIntegrationTests : IDisposable
         Assert.NotEmpty(records);
         Assert.Single(records);
 
-        CompareProposals(prop, records[0]);
+        CompareProposalToDTO(prop, records[0]);
     }
 
     [Fact]
     public async Task CreateMultipleProposals()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
-        Proposal prop1 = new Proposal{Author = author, Observation = obs, Text = "Yes you did, and it was an animal", Taxon = taxon};
-        Proposal prop2 = new Proposal{Author = author, Observation = obs, Text = "I cant believe you just did that", Taxon = taxon};
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon { Id = 1, Name = "Taxon" };
+        Observation obs = new Observation { Id = 1, Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now };
+        bc.AddRange(author, taxon, obs);
+        await bc.SaveChangesAsync();
+
+        ProposalDto prop1 = new ProposalDto { AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "Yes you did, and it was an animal", TaxonName = "Taxon", TaxonId = 1 };
+        ProposalDto prop2 = new ProposalDto { AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "I cant believe you just did that", TaxonName = "Taxon", TaxonId = 1 };
 
         //Act
         await _postRepository.CreateProposals([prop1, prop2]);
@@ -298,119 +335,160 @@ public class PostRepositoryIntegrationTests : IDisposable
         Assert.NotEmpty(records);
         Assert.Equal(2, records.Count);
 
-        var record1 = Assert.Single(records.Where(o => o.Id == prop1.Id));
-        var record2 = Assert.Single(records.Where(o => o.Id == prop2.Id));
+        var record1 = Assert.Single(records.Where(o => o.Text == prop1.Text));
+        var record2 = Assert.Single(records.Where(o => o.Text == prop2.Text));
 
-        CompareProposals(prop1, record1);
-        CompareProposals(prop2, record2);
+        CompareProposalToDTO(prop1, record1);
+        CompareProposalToDTO(prop2, record2);
     }
 
     [Fact]
     public async Task GetSingleProposalFromObservation()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs1 = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Author = author, Taxon = taxon, Text = "I observed", TimeStamp = DateTime.Now};
-        Proposal prop = new Proposal{Author = author, Observation = obs1, Text = "Yes you did, and it was an animal", Taxon = taxon};
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon { Id = 1, Name = "Taxon" };
+        Observation obs1 = new Observation { Id = 1, Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now };
+        Observation obs2 = new Observation { Id = 2, Author = author, Taxon = taxon, Text = "I observe but again", TimeStamp = DateTime.Now };
+        bc.AddRange(author, taxon, obs1, obs2);
+        await bc.SaveChangesAsync();
+
+        ProposalDto prop = new ProposalDto { AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "Yes you did, and it was an animal", TaxonName = "Taxon", TaxonId = 1 };
 
         await _postRepository.CreateProposals([prop]);
 
         //Act
-        var records = await _postRepository.ReadProposals(obs1.Id);
+        var records = await _postRepository.ReadProposalsFromObs(obs1.Id);
 
         //Assert
         Assert.NotEmpty(records);
         Assert.Single(records);
 
-        CompareProposals(prop, records[0]);
+        CompareProposalDTOs(prop, records[0]);
     }
 
     [Fact]
     public async Task GetMultipleProposalsFromObservation()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs1 = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Author = author, Taxon = taxon, Text = "I observed", TimeStamp = DateTime.Now};
-        Proposal prop1 = new Proposal{Author = author, Observation = obs1, Text = "Yes you did, and it was an animal", Taxon = taxon};
-        Proposal prop2 = new Proposal{Author = author, Observation = obs1, Text = "I cant believe you just did that", Taxon = taxon};
-        Proposal prop3 = new Proposal{Author = author, Observation = obs2, Text = "STOP HIM BEFORE HIS POWER KILLS US", Taxon = taxon};
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon { Id = 1, Name = "Taxon" };
+        Observation obs1 = new Observation { Id = 1, Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now };
+        Observation obs2 = new Observation { Id = 2, Author = author, Taxon = taxon, Text = "I observe but again", TimeStamp = DateTime.Now };
+        bc.AddRange(author, taxon, obs1, obs2);
+        await bc.SaveChangesAsync();
+
+        ProposalDto prop1 = new ProposalDto { AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "Yes you did, and it was an animal", TaxonName = "Taxon", TaxonId = 1 };
+        ProposalDto prop2 = new ProposalDto { AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "I cant believe you just did that", TaxonName = "Taxon", TaxonId = 1 };
+        ProposalDto prop3 = new ProposalDto { AuthorName = "Emil", AuthorId = "testId", obsId = 2, Text = "STOP HIM BEFORE HIS POWER KILLS US", TaxonName = "Taxon", TaxonId = 1 };
+
 
         await _postRepository.CreateProposals([prop1, prop2, prop3]);
 
         //Act
-        var records = await _postRepository.ReadProposals(obs1.Id);
+        var records = await _postRepository.ReadProposalsFromObs(obs1.Id);
 
         //Assert
         Assert.NotEmpty(records);
         Assert.Equal(2, records.Count);
 
-        var record1 = Assert.Single(records.Where(o => o.Id == prop1.Id));
-        var record2 = Assert.Single(records.Where(o => o.Id == prop2.Id));
+        var record1 = Assert.Single(records.Where(o => o.Text == prop1.Text));
+        var record2 = Assert.Single(records.Where(o => o.Text == prop2.Text));
 
-        CompareProposals(prop1, record1);
-        CompareProposals(prop2, record2);
+        CompareProposalDTOs(prop1, record1);
+        CompareProposalDTOs(prop2, record2);
     }
 
     [Fact]
     public async Task GetProposalsFromNonExistingObservation()
     {
         //Arrange
-        Author author = new Author{UserName = "Emil"};
-        Taxon taxon = new Taxon{Name = "Taxon"};
-        Observation obs1 = new Observation{Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now};
-        Observation obs2 = new Observation{Author = author, Taxon = taxon, Text = "I observed", TimeStamp = DateTime.Now};
-        Proposal prop1 = new Proposal{Author = author, Observation = obs1, Text = "Yes you did, and it was an animal", Taxon = taxon};
-        Proposal prop2 = new Proposal{Author = author, Observation = obs1, Text = "I cant believe you just did that", Taxon = taxon};
-        Proposal prop3 = new Proposal{Author = author, Observation = obs2, Text = "STOP HIM BEFORE HIS POWER KILLS US", Taxon = taxon};
+        Author author = new Author { Id = "testId", UserName = "Emil" };
+        Taxon taxon = new Taxon { Id = 1, Name = "Taxon" };
+        Observation obs1 = new Observation { Id = 1, Author = author, Taxon = taxon, Text = "I observe", TimeStamp = DateTime.Now };
+        Observation obs2 = new Observation { Id = 2, Author = author, Taxon = taxon, Text = "I observe but again", TimeStamp = DateTime.Now };
+        bc.AddRange(author, taxon, obs1, obs2);
+        await bc.SaveChangesAsync();
+
+        ProposalDto prop1 = new ProposalDto { AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "Yes you did, and it was an animal", TaxonName = "Taxon", TaxonId = 1 };
+        ProposalDto prop2 = new ProposalDto { AuthorName = "Emil", AuthorId = "testId", obsId = 1, Text = "I cant believe you just did that", TaxonName = "Taxon", TaxonId = 1 };
+        ProposalDto prop3 = new ProposalDto { AuthorName = "Emil", AuthorId = "testId", obsId = 2, Text = "STOP HIM BEFORE HIS POWER KILLS US", TaxonName = "Taxon", TaxonId = 1 };
 
         await _postRepository.CreateProposals([prop1, prop2, prop3]);
 
         //Act
-        var records = await _postRepository.ReadProposals(-456576447);
+        var records = await _postRepository.ReadProposalsFromObs(-456576447);
 
         //Assert
         Assert.Empty(records);
     }
 
-    private void CompareObservations(Observation obs1, Observation obs2)
+    private void CompareObservationToDTO(ObservationDto obsDto, Observation obs)
     {
-        Assert.NotNull(obs1);
-        Assert.NotNull(obs2);
+        Assert.NotNull(obsDto);
+        Assert.NotNull(obs);
 
-        Assert.Equal(obs1.Id, obs2.Id);
-        Assert.Equal(obs1.Author, obs2.Author);
-        Assert.Equal(obs1.Text, obs2.Text);
-        Assert.Equal(obs1.TimeStamp, obs2.TimeStamp);
-        Assert.Equal(obs1.Taxon, obs2.Taxon);
+        Assert.Equal(obsDto.Id, obs.Id);
+        Assert.Equal(obsDto.AuthorName, obs.Author.UserName);
+        Assert.Equal(obsDto.AuthorId, obs.Author.Id);
+        Assert.Equal(obsDto.Text, obs.Text);
+        Assert.Equal(obsDto.TaxonName, obs.Taxon.Name);
     }
 
-    private void CompareComments(Comment com1, Comment com2)
+    private void CompareObservationDTOs(ObservationDto obsDto1, ObservationDto obsDto2)
     {
-        Assert.NotNull(com1);
-        Assert.NotNull(com2);
+        Assert.NotNull(obsDto1);
+        Assert.NotNull(obsDto2);
 
-        Assert.Equal(com1.Id, com2.Id);
-        Assert.Equal(com1.Text, com2.Text);
-        Assert.Equal(com1.Observation, com2.Observation);
-        Assert.Equal(com1.Author, com2.Author);
-        Assert.Equal(com1.TimeStamp, com2.TimeStamp);
+        Assert.Equal(obsDto1.Id, obsDto2.Id);
+        Assert.Equal(obsDto1.AuthorName, obsDto2.AuthorName);
+        Assert.Equal(obsDto1.AuthorId, obsDto2.AuthorId);
+        Assert.Equal(obsDto1.Text, obsDto2.Text);
+        Assert.Equal(obsDto1.TaxonName, obsDto2.TaxonName);
     }
 
-    private void CompareProposals(Proposal prop1, Proposal prop2)
+    private void CompareCommentToDTO(CommentDto comDto, Comment com)
     {
-        Assert.NotNull(prop1);
-        Assert.NotNull(prop2);
+        Assert.NotNull(comDto);
+        Assert.NotNull(com);
 
-        Assert.Equal(prop1.Id, prop2.Id);
-        Assert.Equal(prop1.Taxon, prop2.Taxon);
-        Assert.Equal(prop1.Observation, prop2.Observation);
-        Assert.Equal(prop1.Text, prop2.Text);
-        Assert.Equal(prop1.Author, prop2.Author);
-        Assert.Equal(prop1.TimeStamp, prop2.TimeStamp);
+        Assert.Equal(comDto.Text, com.Text);
+        Assert.Equal(comDto.obsId, com.Observation.Id);
+        Assert.Equal(comDto.AuthorName, com.Author.UserName);
+        Assert.Equal(comDto.AuthorId, com.Author.Id);
+    }
+    private void CompareCommentDTOs(CommentDto comDto1, CommentDto comDto2)
+    {
+        Assert.NotNull(comDto1);
+        Assert.NotNull(comDto2);
+
+        Assert.Equal(comDto1.Text, comDto2.Text);
+        Assert.Equal(comDto1.obsId, comDto2.obsId);
+        Assert.Equal(comDto1.AuthorName, comDto2.AuthorName);
+        Assert.Equal(comDto1.AuthorId, comDto2.AuthorId);
+    }
+    private void CompareProposalToDTO(ProposalDto propDto, Proposal prop)
+    {
+        Assert.NotNull(propDto);
+        Assert.NotNull(prop);
+
+        Assert.Equal(propDto.TaxonName, prop.Taxon.Name);
+        Assert.Equal(propDto.obsId, prop.Observation.Id);
+        Assert.Equal(propDto.Text, prop.Text);
+        Assert.Equal(propDto.AuthorName, prop.Author.UserName);
+        Assert.Equal(propDto.AuthorId, prop.Author.Id);
+    }
+
+    private void CompareProposalDTOs(ProposalDto propDto1, ProposalDto propDto2)
+    {
+        Assert.NotNull(propDto1);
+        Assert.NotNull(propDto2);
+
+        Assert.Equal(propDto1.TaxonName, propDto2.TaxonName);
+        Assert.Equal(propDto1.obsId, propDto2.obsId);
+        Assert.Equal(propDto1.Text, propDto2.Text);
+        Assert.Equal(propDto1.AuthorName, propDto2.AuthorName);
+        Assert.Equal(propDto1.AuthorId, propDto2.AuthorId);
     }
 
     public void Dispose()
