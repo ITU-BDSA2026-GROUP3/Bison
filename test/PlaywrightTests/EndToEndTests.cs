@@ -207,6 +207,25 @@ namespace PlaywrightTests
             await Expect(Page.GetByText("I saw mommy kissing Santa Claus")).ToHaveCountAsync(0);
         }
 
+        [Test]
+        public async Task CreateObservationWithPictureTest()
+        {
+            //Register a test user
+            await Page.GotoAsync(uri +"/obs");
+
+            await Page.GetByRole(AriaRole.Link, new() {Name = "Register"}).ClickAsync();
+
+            await Page.Locator("#Input_Email").FillAsync("picturetest@testmail.mail");
+
+            await Page.Locator("#Input_Password").FillAsync("pAsSwOrD_123");
+
+            await Page.Locator("#Input_ConfirmPassword").FillAsync("pAsSwOrD_123");
+
+            await Page.GetByRole(AriaRole.Button,new() {Name = "Register"}).ClickAsync();
+
+            
+        }
+
 
         [Test]
         public async Task CreateCommentTest()
