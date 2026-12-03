@@ -79,6 +79,43 @@ public class ObservationServiceUnitTests : IDisposable
     }
 
     [Fact]
+    public async Task GetObservationsReturnsTheCorrectPage()
+    {
+        //Arrange
+        var observations = Enumerable.Range(1, 64)
+            .Select(id => new ObservationDto
+            {
+                Id = id,
+                AuthorId = "1",
+                AuthorName = "Test Author",
+                TaxonName = "Test Taxon",
+                Text = $"Observation {id}",
+                Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss")
+            })
+            .ToList();
+
+        await _postRepository.CreateObservations(observations);
+
+        //Act
+        var firstPage = await service.GetObservations(1);
+        var secondPage = await service.GetObservations(2);
+
+        //Assert
+        Assert.Equal(32, firstPage.Count);
+        Assert.Equal(32, secondPage.Count);
+
+        Assert.Equal(1, firstPage.First().Id);
+        Assert.Equal(32, firstPage.Last().Id);
+
+        Assert.Equal(33, secondPage.First().Id);
+        Assert.Equal(64, secondPage.Last().Id);
+
+        Assert.Empty(firstPage.Select(o => o.Id)
+            .Intersect(secondPage.Select(o => o.Id)));
+    }
+
+
+    [Fact]
     public async Task GetObservationsFromAuthor()
     {
         //Arrange
