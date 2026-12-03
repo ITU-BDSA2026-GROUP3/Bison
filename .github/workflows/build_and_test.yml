@@ -36,5 +36,12 @@ jobs:
       if: steps.playwright-cache.outputs.cache-hit == 'true'
       run: pwsh test/PlaywrightTests/bin/Debug/net8.0/playwright.ps1 install-deps chromium
 
+    - name: Debug .NET
+      run: |
+        which dotnet
+        dotnet --version
+        dotnet --list-sdks
+        dotnet --info
+
     - name: Test
       run: dotnet test --no-build --verbosity normal
