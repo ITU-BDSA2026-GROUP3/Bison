@@ -210,7 +210,7 @@ namespace PlaywrightTests
         [Test]
         public async Task CreateObservationWithPictureTest()
         {
-            //Register a test user
+            //Register a test user, in this 
             await Page.GotoAsync(uri +"/obs");
 
             await Page.GetByRole(AriaRole.Link, new() {Name = "Register"}).ClickAsync();
@@ -222,6 +222,40 @@ namespace PlaywrightTests
             await Page.Locator("#Input_ConfirmPassword").FillAsync("pAsSwOrD_123");
 
             await Page.GetByRole(AriaRole.Button,new() {Name = "Register"}).ClickAsync();
+
+            //Confirm account
+            await Page.GetByRole(AriaRole.Link, new(){Name = "Click here to confirm your account"}).ClickAsync();
+
+            //Log in
+
+            await Page.GetByRole(AriaRole.Link, new() {Name = "Login"}).ClickAsync();
+
+            await Page.Locator("#Input_Email").FillAsync("picturetest@testmail.mail");
+
+            await Page.Locator("#Input_Password").FillAsync("pAsSwOrD_123");
+            
+            await Page.GetByRole(AriaRole.Button, new(){Name = "Log in"}).ClickAsync();
+
+            // Verify that we are on public observations
+
+            await Expect(Page).ToHaveURLAsync(new Regex(".*/obs"));
+
+            //Enter description for observation
+            string observationText= "I spotted a heron near IT-University of Copenhagen - Playwright test";
+
+            await Page.Locator("#NewObservationText").FillAsync(observationText);
+
+            //Select an animal
+            await Page.Locator("NewObservationTaxonId").SelectOptionAsync(new SelectOptionValue{Label = "Heron"});
+
+            //Prepare a small valid PNG image in memory
+            byte[] imageBytes = Convert.FromBase64String(
+                "iVBORw0KGoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADU1EQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAE1FTkSuQmCC"
+            );
+
+
+
+
 
             
         }
