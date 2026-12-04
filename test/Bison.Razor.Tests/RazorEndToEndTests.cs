@@ -323,6 +323,37 @@ public class RazorEndToEndTests : IDisposable, IClassFixture<RazorServiceFactory
         Assert.Contains("<img", content);
     }
 
+    [Fact]
+    public async void LicenceInTaxonEndToEnd()
+    {
+        // Given
+        Author author1 = new Author{UserName = "Emil", Email = "email@com.emil"};
+        Taxon taxon1 = new Taxon{Name = "Sej gut", Description = "Lololo"};
+        using var image = new Image<Rgb24>(668, 720);
+        image.ProcessPixelRows(accessor =>
+        {
+            for (int y = 0; y < accessor.Height; y++)
+            {
+                Span<Rgb24> row = accessor.GetRowSpan(y);
+
+                for (int x = 0; x < row.Length; x++)
+                {
+                    row[x] = new Rgb24(255, 0, 0);
+                }
+            }
+        });
+        using var ms = new MemoryStream();
+        image.SaveAsJpeg(ms);
+        Observation obs1 = new Observation{Author = author1, Taxon = taxon1, Text = "I saw a Sej gut", TimeStamp = DateTime.Now, ImgBytes = ms.ToArray(), Licence = "test"};
+        // When
+        _context.AddRange(author1, taxon1, obs1);
+        _context.SaveChanges();
+        // Then
+        var response = await Client.GetAsync("/obs?taxonId=2");
+        var content = await response.Content.ReadAsStringAsync();
+        Assert.Contains("test", content);
+    }
+
     public void Dispose()
     {
         
