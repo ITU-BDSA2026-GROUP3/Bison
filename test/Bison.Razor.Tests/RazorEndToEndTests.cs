@@ -1,6 +1,10 @@
+using System.Reflection;
 using Bison.Core.domain_model;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Formats.Jpeg;
 
 namespace Bison.Razor.Tests;
 
@@ -286,6 +290,37 @@ public class RazorEndToEndTests : IDisposable, IClassFixture<RazorServiceFactory
 
         Assert.Contains("Emil", content); //Defaults to show all when an invalid taxon is selected, therefore all observations show
         Assert.Contains("I saw a Sej gut", content);
+    }
+
+    [Fact]
+    public async void ImgbytesInTaxonEndToEnd()
+    {
+        // Given
+        Author author1 = new Author{UserName = "Emil", Email = "email@com.emil"};
+        Taxon taxon1 = new Taxon{Name = "Sej gut", Description = "Lololo"};
+        using var image = new Image<Rgb24>(668, 720);
+        image.ProcessPixelRows(accessor =>
+        {
+            for (int y = 0; y < accessor.Height; y++)
+            {
+                Span<Rgb24> row = accessor.GetRowSpan(y);
+
+                for (int x = 0; x < row.Length; x++)
+                {
+                    row[x] = new Rgb24(255, 0, 0);
+                }
+            }
+        });
+        using var ms = new MemoryStream();
+        image.SaveAsJpeg(ms);
+        Observation obs1 = new Observation{Author = author1, Taxon = taxon1, Text = "I saw a Sej gut", TimeStamp = DateTime.Now, ImgBytes = ms.ToArray()};
+        // When
+        _context.AddRange(author1, taxon1, obs1);
+        _context.SaveChanges();
+        // Then
+        var response = await Client.GetAsync("/obs?taxonId=2");
+        var content = await response.Content.ReadAsStringAsync();
+        Assert.Contains("<img", content);
     }
 
     public void Dispose()
