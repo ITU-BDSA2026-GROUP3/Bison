@@ -2,13 +2,10 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Authorization;
-using Bison.infrastructure.Repositories;
 using Bison.Core.domain_model;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
-using System.Runtime.CompilerServices;
-using System.Diagnostics.CodeAnalysis;
 
 
 namespace Bison.Razor.Pages;

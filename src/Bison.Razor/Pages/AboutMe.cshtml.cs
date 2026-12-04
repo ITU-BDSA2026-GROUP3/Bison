@@ -1,4 +1,5 @@
 using Bison.Core.domain_model;
+using Bison.infrastructure.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -11,21 +12,23 @@ namespace Bison.Razor.Pages;
 [Authorize]
 public class AboutMeModel: PageModel
 {
-    private readonly BisonContext _context;
+    private readonly IObservationService _observationService;
     private readonly IAuthorService _authorService;
+    private readonly IDetailsService _detailsService;
     private readonly SignInManager<Author> _signInManager;
 
-    public Author? CurrentAuthor {get; private set;}
+    public AuthorDto? CurrentAuthor {get; private set;}
 
-    public List<Observation> Observations{get; private set;} = new();
+    public List<ObservationDto> Observations{get; private set;} = new();
 
-    public List<Comment> Comments {get; private set;} = new();
+    public List<CommentDto> Comments {get; private set;} = new();
 
-    public List<Proposal> Proposals {get; private set;} = new();
+    public List<ProposalDto> Proposals {get; private set;} = new();
 
-    public AboutMeModel(BisonContext context, IAuthorService authorService, SignInManager<Author> signInManager)    {
-        _context = context;
+    public AboutMeModel(IObservationService observationService, IAuthorService authorService, IDetailsService detailsService, SignInManager<Author> signInManager)    {
+        _observationService = observationService;
         _authorService = authorService;
+        _detailsService = detailsService;
         _signInManager = signInManager;
     } 
 
@@ -37,40 +40,14 @@ public class AboutMeModel: PageModel
         if (string.IsNullOrEmpty(userId))
         {
             return Challenge();
-
         }
 
-        CurrentAuthor = await _context.Users
-        .AsNoTracking()
-        .FirstOrDefaultAsync(a => a.Id == userId);
         
-        if(CurrentAuthor == null)
-        {
-            return NotFound();
-        }
-
-        Observations = await _context.Observations
-        .AsNoTracking()
-        .Where(o => !o.IsDeleted && o.Author != null && o.Author.Id == userId)
-        .Include(o => o.Taxon)
-        .OrderByDescending(o => o.TimeStamp)
-        .ToListAsync();
-
-
-        Comments = await _context.Comments
-        .AsNoTracking()
-        .Where(c => !c.IsDeleted && c.Author != null && c.Author.Id == userId)
-        .Include(c => c.Observation)
-        .OrderByDescending(c => c.TimeStamp)
-        .ToListAsync();
-
-        Proposals = await _context.Proposals
-        .AsNoTracking()
-        .Where(p => !p.IsDeleted && p.Author != null && p.Author.Id == userId)
-        .Include(p => p.Observation)
-        .Include(p => p.Taxon)
-        .OrderByDescending(p => p.TimeStamp)
-        .ToListAsync();
+        Observations = await _observationService.GetObservationsFromAuthor(userId, 0);
+        CurrentAuthor = await _authorService.GetAuthor(userId);
+        Comments = await _detailsService.GetCommentsFromAuthor(userId);
+        Proposals = await _detailsService.GetProposalsFromAuthor(userId);
+        
 
         return Page();
 
