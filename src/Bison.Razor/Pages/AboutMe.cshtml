@@ -22,7 +22,7 @@
 
 <p>
     <strong>Phone number:</strong>
-    @(Model.CurrentAuthor.PhoneNumber ?? "Not provided");
+    
 
 </p>
 
@@ -38,9 +38,9 @@
 
             <p><strong>Observations:</strong> @observation.Text</p>
 
-            <p><strong>Animal:</strong> @observation.Taxon?.Name ?? "Not specified"</p>
+            <p><strong>Animal:</strong> @(observation.TaxonName ?? "Not specified")</p>
 
-            <p><strong>Date:</strong> @observation.TimeStamp</p>
+            <p><strong>Date:</strong> @observation.Timestamp</p>
         </div>
 
         <hr />
@@ -50,58 +50,57 @@
 else
 {
     <p>You have not created any observations yet.</p>
+}
 
-    <h2>My comments</h2>
+<h2>My comments</h2>
 
-    @if (Model.Comments.Any())
+@if (Model.Comments.Any())
+{
+    @foreach (var comment in Model.Comments)
     {
-        @foreach (var comment in Model.Comments)
-        {
-            <div>
-                <p><strong>Comment:</strong> @comment.Text</p>
-
-                <p><strong>Original observation:</strong> @comment.Observation.Text</p>
-
-                <p><strong>Date:</strong> @comment.TimeStamp</p>
-            
-            </div>
-
-            <hr />
-        }
+        <div>
+            <p><strong>Comment:</strong> @comment.Text</p>
+            <a asp-page="/Details" asp-route-id="@comment.obsId">
+                see original observation
+            </a>
+            <p><strong>Date:</strong> @comment.Timestamp</p>
+        </div>
+        <hr />
     }
+}
+else
+{
+    <p>You have not created any comments.</p>
+}
 
-    else
+<h2>My proposals</h2>
+
+@if (Model.Proposals.Any())
+{
+    @foreach(var proposal in Model.Proposals)
     {
-        <p>You have not created any comments.</p>
-    }
+        <div>
+            <p><strong>Proposal:</strong> @proposal.Text</p>
 
-    <h2>My proposals</h2>
+            <p><strong>Suggested animal:</strong> @(proposal.TaxonName ?? "Not specified")</p>
 
-    @if (Model.Proposals.Any())
-    {
-        @foreach(var proposal in Model.Proposals)
-        {
-            <div>
-                <p><strong>Proposal:</strong> @proposal.Text</p>
+            <a asp-page="/Details" asp-route-id="@proposal.obsId">
+                see original observation
+            </a>
 
-                <p><strong>Suggested animal:</strong> @(proposal.Taxon?.Name ?? "Not specified")</p>
-
-                <p><strong>Original observation:</strong> @proposal.Observation.Text</p>
-
-                <p><strong>Date:</strong> @proposal.TimeStamp</p>
+            <p><strong>Date:</strong> @proposal.Timestamp</p>
 
 
                 
-            </div>
+        </div>
 
-            <hr />
+        <hr />
             
-        }
     }
-    else
-    {
-        <p>You have not created any proposals.</p>
-    }
+}
+else
+{
+    <p>You have not created any proposals.</p>
 }
 
 <hr />
