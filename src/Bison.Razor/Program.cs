@@ -5,6 +5,7 @@ using Bison.Core.domain_model;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using System;
+using Microsoft.AspNetCore.Identity;
 
 
 public class Program
