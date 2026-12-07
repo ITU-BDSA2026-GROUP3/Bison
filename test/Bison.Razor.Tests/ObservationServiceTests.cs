@@ -8,6 +8,8 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using Xunit;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 
 namespace Bison.Razor.Tests;
 
@@ -34,6 +36,53 @@ public class ObservationServiceTests
         Assert.Equal("I saw a bison!", savedObservation.Text);
         Assert.Equal(author.Id,savedObservation.AuthorId);
         Assert.Equal(taxon.Id, savedObservation.TaxonId);
+        Assert.NotEqual(default(DateTime).ToString("MM/dd/yy H:mm:ss"), savedObservation.Timestamp);
+
+        //result
+        Assert.Single(result);
+    }
+
+    [Fact]
+    public async Task CreateObservation_ValidData_SavesObservation_img()
+    {
+        var author = new AuthorDto {Id = "author-1"};
+        var taxon = new TaxonDto {Id =10, Name = "Bison"};
+
+        var postRepository = new FakePostRepository();
+        var authorRepository = new FakeAuthorRepository(author);
+        var taxonRepository = new FakeTaxonRepository(taxon);
+
+        var service = new ObservationService(postRepository,authorRepository,taxonRepository);
+        using var image = new Image<Rgb24>(668, 720);
+
+        image.ProcessPixelRows(accessor =>
+        {
+            for (int y = 0; y < accessor.Height; y++)
+            {
+                Span<Rgb24> row = accessor.GetRowSpan(y);
+
+                for (int x = 0; x < row.Length; x++)
+                {
+                    row[x] = new Rgb24(255, 0, 0);
+                }
+            }
+        });
+
+        using var ms = new MemoryStream();
+
+        image.SaveAsJpeg(ms);
+        byte[] jpegBytes = ms.ToArray();
+
+        var result = await service.CreateObservation("I saw a bison!",author.Id,taxon.Id, jpegBytes, "CC");
+
+        
+        var savedObservation = Assert.Single(postRepository.CreatedObservations);
+
+        Assert.Equal("I saw a bison!", savedObservation.Text);
+        Assert.Equal(author.Id,savedObservation.AuthorId);
+        Assert.Equal(taxon.Id, savedObservation.TaxonId);
+        Assert.Equal(jpegBytes, savedObservation.ImgBytes);
+        Assert.Equal("CC", savedObservation.Licence);
         Assert.NotEqual(default(DateTime).ToString("MM/dd/yy H:mm:ss"), savedObservation.Timestamp);
 
         //result
@@ -122,6 +171,16 @@ public class ObservationServiceTests
             return Task.FromResult(new List<AuthorDto>());
         }
     }
+
+        [Fact]
+        public void getGetObservationsFromAuthor()
+        {
+            // Given
+        
+            // When
+        
+            // Then
+        }
 
         //Fake TaxonRepo
         private class FakeTaxonRepository : ITaxonRepository
