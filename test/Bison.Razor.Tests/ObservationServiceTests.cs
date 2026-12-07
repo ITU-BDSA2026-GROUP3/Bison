@@ -10,6 +10,8 @@ using System.Threading.Tasks;
 using Xunit;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore.Query;
 
 namespace Bison.Razor.Tests;
 
@@ -173,13 +175,24 @@ public class ObservationServiceTests
     }
 
         [Fact]
-        public void getGetObservationsFromAuthor()
+        public async void getGetObservationsFromAuthor()
         {
-            // Given
-        
-            // When
-        
-            // Then
+            var author = new AuthorDto {Id = "author-1"};
+            var taxon = new TaxonDto {Id =10, Name = "Bison"};
+
+            var postRepository = new FakePostRepository();
+            var authorRepository = new FakeAuthorRepository(author);
+            var taxonRepository = new FakeTaxonRepository(taxon);
+
+            var service = new ObservationService(postRepository,authorRepository,taxonRepository);
+            var dto = new ObservationDto();
+            dto.Text = "I saw a bison!";
+            dto.AuthorId = author.Id;
+            dto.TaxonId = taxon.Id;
+
+            await postRepository.CreateObservations(new List<ObservationDto>{dto});
+            List<ObservationDto> result = await service.GetObservationsFromAuthor(author.Id);
+            Assert.Contains(dto, result);
         }
 
         //Fake TaxonRepo
@@ -232,7 +245,11 @@ public class ObservationServiceTests
 
         public Task<List<ObservationDto>> ReadObservations(string authorID)
         {
-            return Task.FromResult(new List<ObservationDto>());
+            var observations = CreatedObservations
+                .Where(o => o.AuthorId == authorID)
+                .ToList();
+
+            return Task.FromResult(observations);
         }
 
         public Task<List<ObservationDto>> ReadAllObservations()
