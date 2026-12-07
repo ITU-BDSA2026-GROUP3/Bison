@@ -12,14 +12,14 @@ public class PaginationPageModelTests
     [Fact]
     public async Task PublicTimelinePassesRequestedPageToService()
     {
-        FakeObservationService service = new();
-        FakeTaxonomyService service = new();
-        PublicModel model = new(service, repository);
+        FakeObservationService observationService = new();
+        FakeTaxonomyService taxonomyService = new();
+        PublicModel model = new(observationService, taxonomyService);
 
         await model.OnGetAsync(2);
 
         Assert.Equal(2, model.CurrentPage);
-        Assert.Equal(2, service.RequestedPublicPage);
+        Assert.Equal(2, observationService.RequestedPublicPage);
     }
 
     [Theory]
@@ -27,29 +27,31 @@ public class PaginationPageModelTests
     [InlineData(-1)]
     public async Task PublicTimelineNormalizesInvalidPageToOne(int page)
     {
-        FakeObservationService observationservice = new();
+        FakeObservationService observationService = new();
         FakeTaxonomyService taxonomyService = new();
-        PublicModel model = new(observationservice, taxonomyService);
+        PublicModel model = new(observationService, taxonomyService);
 
         await model.OnGetAsync(page);
 
         Assert.Equal(1, model.CurrentPage);
-        Assert.Equal(1, observationservice.RequestedPublicPage);
+        Assert.Equal(1, observationService.RequestedPublicPage);
     }
 
     [Fact]
     public async Task UserTimelinePassesAuthorAndPageToService()
     {
-        FakeObservationService observationservice = new();
+        FakeObservationService observationService = new();
+        FakeAuthorService authorService = new();
+        FakeDetailsService detailsService = new();
         FakeTaxonomyService taxonomyService = new();
-        PublicModel model = new(observationservice, taxonomyService);
+        UserTimelineModel model = new(observationService, authorService, detailsService, taxonomyService);
 
         await model.OnGetAsync("1", 2);
 
         Assert.Equal("1", model.author.Id);
         Assert.Equal(2, model.CurrentPage);
-        Assert.Equal("1", service.RequestedAuthor);
-        Assert.Equal(2, service.RequestedPage);
+        Assert.Equal("1", observationService.RequestedAuthor);
+        Assert.Equal(2, observationService.RequestedPage);
     }
 
     [Theory]
@@ -57,14 +59,16 @@ public class PaginationPageModelTests
     [InlineData(-1)]
     public async Task UserTimelineNormalizesInvalidPageToOne(int page)
     {
-        FakeObservationService service = new();
-        FakeTaxonRepository taxonRepository = new();
-        UserTimelineModel model = new(service, taxonRepository);
+        FakeObservationService observationService = new();
+        FakeAuthorService authorService = new();
+        FakeDetailsService detailsService = new();
+        FakeTaxonomyService taxonomyService = new();
+        UserTimelineModel model = new(observationService, authorService, detailsService, taxonomyService);
 
         await model.OnGetAsync("1", page);
 
         Assert.Equal(1, model.CurrentPage);
-        Assert.Equal(1, service.RequestedPage);
+        Assert.Equal(1, observationService.RequestedPage);
     }
 
     private class FakeObservationService : IObservationService
@@ -129,7 +133,7 @@ public class PaginationPageModelTests
             return Task.FromResult(new List<ObservationDto>());
         }
 
-        public Task<ObservationDto> GetObservationFromId(int observationId, int page = 1)
+        public Task<ObservationDto> GetObservationFromId(int observationId)
         {
             throw new NotImplementedException();
         }
@@ -216,7 +220,7 @@ public class PaginationPageModelTests
 
         public Task<AuthorDto?> GetAuthor(string authorId)
         {
-            var author = fakeAuthors.FirstOrDefault(o => o.Id == id);
+            var author = fakeAuthors.FirstOrDefault(o => o.Id == authorId);
             return Task.FromResult(author);
         }
 
@@ -230,6 +234,41 @@ public class PaginationPageModelTests
             return Task.CompletedTask;
         }
     }
+
+    private class FakeDetailsService : IDetailsService
+    {
+        public Task<List<int>> CreateComment(string text, string authorID, int observationID)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<List<int>> CreateProposal(string text, string authorID, int observationID, int taxonID)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<List<CommentDto>> GetComments(int observationId)
+        {
+            return Task.FromResult(new List<CommentDto>());
+        }
+
+        public Task<List<CommentDto>> GetCommentsFromAuthor(string authorId)
+        {
+            return Task.FromResult(new List<CommentDto>());
+        }
+
+        public Task<List<ProposalDto>> GetProposals(int observationId)
+        {
+            return Task.FromResult(new List<ProposalDto>());
+        }
+
+        public Task<List<ProposalDto>> GetProposalsFromAuthor(string authorId)
+        {
+            return Task.FromResult(new List<ProposalDto>());
+        }
+    }
+
+
 
     private class FakeTaxonomyService : ITaxonomyService
     {

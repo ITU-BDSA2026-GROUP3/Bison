@@ -3,7 +3,7 @@ using Bison.infrastructure.Repositories;
 public interface IObservationService
 {
     public Task<List<ObservationDto>> GetObservations(int page = 1);
-    public Task<ObservationDto> GetObservationFromId(int observationId, int page = 1);
+    public Task<ObservationDto> GetObservationFromId(int observationId);
     public Task<List<ObservationDto>> GetObservationsFromAuthor(string authorId, int page = 1);
     public Task<List<ObservationDto>> GetObservationsFromTaxon(int taxonId, int page = 1);
     public Task<List<int>> CreateObservation(string text, string authorID, int taxonID);
@@ -141,7 +141,7 @@ public class ObservationService : IObservationService
         return repoQueryResult;
     }
 
-    public async Task<ObservationDto> GetObservationFromId(int observationId, int page = 1)
+    public async Task<ObservationDto> GetObservationFromId(int observationId)
     {
         var obs = await _PostRepository.ReadSingleObservation(observationId);
         if (obs is null)
