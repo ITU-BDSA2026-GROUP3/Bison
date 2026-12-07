@@ -119,10 +119,12 @@ public class ObservationService : IObservationService
     {
 
         int validPage = Math.Max(page, 1);
-        List<ObservationDto> observations = new List<ObservationDto>();
         var repoQueryResult = await _PostRepository.ReadAllObservations();
 
-        return repoQueryResult;
+        return repoQueryResult
+            .Skip((validPage - 1) * PageSize)
+            .Take(PageSize)
+            .ToList();
     }
     public async Task<List<ObservationDto>> GetObservationsFromAuthor(string authorId, int page = 1)
     {
@@ -130,7 +132,10 @@ public class ObservationService : IObservationService
         List<ObservationDto> observations = new List<ObservationDto>();
         var repoQueryResult = await _PostRepository.ReadObservations(authorId);
 
-        return repoQueryResult;
+        return repoQueryResult
+            .Skip((validPage - 1) * PageSize)
+            .Take(PageSize)
+            .ToList();
     }
 
     public async Task<List<ObservationDto>> GetObservationsFromTaxon(int taxonId, int page = 1)
@@ -138,7 +143,10 @@ public class ObservationService : IObservationService
         int validPage = Math.Max(page, 1);
         var repoQueryResult = await _PostRepository.ReadObservationsFromTaxon(taxonId);
 
-        return repoQueryResult;
+        return repoQueryResult
+            .Skip((validPage - 1) * PageSize)
+            .Take(PageSize)
+            .ToList();
     }
 
     public async Task<ObservationDto> GetObservationFromId(int observationId)
