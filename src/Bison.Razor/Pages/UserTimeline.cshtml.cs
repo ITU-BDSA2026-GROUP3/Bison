@@ -13,7 +13,6 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Bison.Razor.Pages;
 
-[Authorize]
 public class UserTimelineModel : PageModel
 {
     private const int PageSize = 32;
