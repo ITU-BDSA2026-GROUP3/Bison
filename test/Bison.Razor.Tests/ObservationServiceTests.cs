@@ -175,7 +175,7 @@ public class ObservationServiceTests
     }
 
         [Fact]
-        public async void getGetObservationsFromAuthor()
+        public async Task getGetObservationsFromAuthor()
         {
             var author = new AuthorDto {Id = "author-1"};
             var taxon = new TaxonDto {Id =10, Name = "Bison"};
@@ -193,6 +193,49 @@ public class ObservationServiceTests
             await postRepository.CreateObservations(new List<ObservationDto>{dto});
             List<ObservationDto> result = await service.GetObservationsFromAuthor(author.Id);
             Assert.Contains(dto, result);
+        }
+
+        [Fact]
+        public async Task getGetObservationsFromTaxon()
+        {
+            var author = new AuthorDto {Id = "author-1"};
+            var taxon = new TaxonDto {Id =10, Name = "Bison"};
+
+            var postRepository = new FakePostRepository();
+            var authorRepository = new FakeAuthorRepository(author);
+            var taxonRepository = new FakeTaxonRepository(taxon);
+
+            var service = new ObservationService(postRepository,authorRepository,taxonRepository);
+            var dto = new ObservationDto();
+            dto.Text = "I saw a bison!";
+            dto.AuthorId = author.Id;
+            dto.TaxonId = taxon.Id;
+
+            await postRepository.CreateObservations(new List<ObservationDto>{dto});
+            List<ObservationDto> result = await service.GetObservationsFromTaxon(taxon.Id);
+            Assert.Contains(dto, result);
+        }
+
+        [Fact]
+        public async Task getGetObservationsFromID()
+        {
+            var author = new AuthorDto {Id = "author-1"};
+            var taxon = new TaxonDto {Id =10, Name = "Bison"};
+
+            var postRepository = new FakePostRepository();
+            var authorRepository = new FakeAuthorRepository(author);
+            var taxonRepository = new FakeTaxonRepository(taxon);
+
+            var service = new ObservationService(postRepository,authorRepository,taxonRepository);
+            var dto = new ObservationDto();
+            dto.Text = "I saw a bison!";
+            dto.AuthorId = author.Id;
+            dto.TaxonId = taxon.Id;
+            dto.Id = 10;
+
+            await postRepository.CreateObservations(new List<ObservationDto>{dto});
+            ObservationDto result = await service.GetObservationFromId(dto.Id);
+            Assert.Equal(dto.Id, result.Id);
         }
 
         //Fake TaxonRepo
@@ -238,9 +281,12 @@ public class ObservationServiceTests
 
             return Task.FromResult(Enumerable.Range(1,observations.Count).ToList());
         }
-        public Task<ObservationDto?> ReadSingleObservation(int observationID)
+        public async Task<ObservationDto?> ReadSingleObservation(int observationID)
         {
-            return Task.FromResult<ObservationDto?>(null);
+            var observations = CreatedObservations
+                .FirstOrDefault(o => o.Id == observationID);
+
+            return await Task.FromResult(observations);
         }
 
         public Task<List<ObservationDto>> ReadObservations(string authorID)
@@ -294,7 +340,11 @@ public class ObservationServiceTests
 
         public Task<List<ObservationDto>> ReadObservationsFromTaxon(int taxonID)
         {
-            return Task.FromResult(new List<ObservationDto>());
+            var observations = CreatedObservations
+                .Where(o => o.TaxonId == taxonID)
+                .ToList();
+
+            return Task.FromResult(observations);
         }
     }
 }
