@@ -52,7 +52,7 @@ public class Program
         string? connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
         builder.Services.AddDbContext<BisonContext>(options => options.UseSqlite(connectionString));
 
-        builder.Services.AddDefaultIdentity<Author>(options => options.SignIn.RequireConfirmedAccount = true).AddEntityFrameworkStores<BisonContext>();
+        builder.Services.AddDefaultIdentity<Author>(options => {options.SignIn.RequireConfirmedAccount = true; options.User.RequireUniqueEmail = true;}).AddEntityFrameworkStores<BisonContext>();
 
 
         var app = builder.Build();

@@ -75,6 +75,14 @@ public class RegisterModel : PageModel
         ///     directly from your code. This API may change or be removed in future releases.
         /// </summary>
         [Required]
+        [Display(Name = "Username")]
+        public string Username { get; set; } = default!;
+        
+        /// <summary>
+        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
+        ///     directly from your code. This API may change or be removed in future releases.
+        /// </summary>
+        [Required]
         [EmailAddress]
         [Display(Name = "Email")]
         public string Email { get; set; } = default!;
@@ -112,9 +120,20 @@ public class RegisterModel : PageModel
         ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
         if (ModelState.IsValid)
         {
+            if (await _userManager.FindByNameAsync(Input.Username) != null)
+            {
+                ModelState.AddModelError("Input.Username", "This username is already taken.");
+                return Page();
+            }
+
+            if (await _userManager.FindByEmailAsync(Input.Email) != null)
+            {
+                ModelState.AddModelError("Input.Email", "This email is already registered.");
+                return Page();
+            }
             var user = CreateUser();
 
-            await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
+            await _userStore.SetUserNameAsync(user, Input.Username, CancellationToken.None);
             await _emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
             var result = await _userManager.CreateAsync(user, Input.Password);
 
