@@ -13,7 +13,7 @@ public class PaginationPageModelTests
     public async Task PublicTimelinePassesRequestedPageToService()
     {
         FakeObservationService service = new();
-        FakeTaxonRepository repository = new();
+        FakeTaxonomyService service = new();
         PublicModel model = new(service, repository);
 
         await model.OnGetAsync(2);
@@ -27,22 +27,22 @@ public class PaginationPageModelTests
     [InlineData(-1)]
     public async Task PublicTimelineNormalizesInvalidPageToOne(int page)
     {
-        FakeObservationService service = new();
-        FakeTaxonRepository repository = new();
-        PublicModel model = new(service, repository);
+        FakeObservationService observationservice = new();
+        FakeTaxonomyService taxonomyService = new();
+        PublicModel model = new(observationservice, taxonomyService);
 
         await model.OnGetAsync(page);
 
         Assert.Equal(1, model.CurrentPage);
-        Assert.Equal(1, service.RequestedPublicPage);
+        Assert.Equal(1, observationservice.RequestedPublicPage);
     }
 
     [Fact]
     public async Task UserTimelinePassesAuthorAndPageToService()
     {
-        FakeObservationService service = new();
-        FakeTaxonRepository taxonRepository = new();
-        UserTimelineModel model = new(service, taxonRepository);
+        FakeObservationService observationservice = new();
+        FakeTaxonomyService taxonomyService = new();
+        PublicModel model = new(observationservice, taxonomyService);
 
         await model.OnGetAsync("1", 2);
 
@@ -206,35 +206,41 @@ public class PaginationPageModelTests
         }
     }
 
-    private class FakeAuthorRepository : IAuthorRepository
+    private class FakeAuthorService : IAuthorService
     {
         List<AuthorDto> fakeAuthors = new List<AuthorDto> {new AuthorDto{Id = "1" }};
-        public FakeAuthorRepository()
+        public FakeAuthorService()
         {
             
         }
-        public Task<List<string>> CreateAuthors(List<AuthorDto> authors)
-        {
-            foreach(AuthorDto author in authors)
-            {
-                fakeAuthors.Add(author);
-            }
-            return Task.FromResult(new List<string>());
-        }
 
-        public Task<AuthorDto?> getAuthor(string id)
+        public Task<AuthorDto?> GetAuthor(string authorId)
         {
             var author = fakeAuthors.FirstOrDefault(o => o.Id == id);
             return Task.FromResult(author);
         }
-    
-        public Task AnonymizeAuthor(string authorID)
+
+        public Task<List<AuthorDto>> GetAuthorsFromSearch(string search)
+        {
+            return Task.FromResult(new List<AuthorDto>());
+        }
+
+        public Task ForgetUser(string authorId, bool keepObservations)
         {
             return Task.CompletedTask;
         }
-        public Task<List<AuthorDto>> SearchAuthors(string searchTerm)
+    }
+
+    private class FakeTaxonomyService : ITaxonomyService
+    {
+        public FakeTaxonomyService()
         {
-            return Task.FromResult(new List<AuthorDto>());
+
+        }
+
+        public Task<List<TaxonDto>> GetTaxons()
+        {
+            return Task.FromResult(new List<TaxonDto>());
         }
     }
 }

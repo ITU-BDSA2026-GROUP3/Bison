@@ -1,0 +1,293 @@
+using Bison.Core.domain_model;
+using Bison.infrastructure.DTOs;
+using Bison.infrastructure.Repositories;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace Bison.Razor.Tests;
+
+[Collection("Sequential Tests")]
+public class DetailsServiceUnitTests : IDisposable
+{
+    IDetailsService service;
+    IPostRepository _postRepository;
+
+    public DetailsServiceUnitTests()
+    {
+        _postRepository = new FakePostRepository();
+
+        service = new DetailsService(_postRepository);
+    }
+
+    [Fact]
+    public async Task GetSingleCommentOnObservation()
+    {
+        //Arrange
+        ObservationDto obs1 = new ObservationDto{Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Prøv at se den her abe jeg lige så", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        CommentDto com = new CommentDto {obsId = 0, AuthorName = "Jonas", Text = "L abe + jeg framemogger dig + aben ligner dig + downvoter alle dine posts + sletter din account"};
+        ObservationDto obs2 = new ObservationDto{Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "Ødelagde lige ham her gutten i hans kommentarfelt", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+
+        await _postRepository.CreateObservations([obs1, obs2]);
+        await _postRepository.CreateComments([com]);
+
+        //Act
+        var comments = await service.GetComments(obs1.Id);
+
+        //Assert
+        Assert.NotEmpty(comments);
+        Assert.Single(comments);
+
+        var comment = comments[0];
+        CompareComments(com, comment);
+    }
+
+    
+    //NEEDS LOGIC WHEN INSERTING COMMENTS TO WORK. CAN'T CURRENTLY TEST :(
+    /*[Fact]
+    public void GetCommentsOnNonExistingObservation()
+    {
+        //Arrange
+        var com = new CommentViewModel(0L, "I COMMENTED HIHIIHIHIHIH");
+        DatabaseHandler.AddComment(com);
+
+        //Act
+        var comments = service.GetComments(0L);
+
+        //Assert
+        Assert.Empty(comments);
+    }*/
+
+    [Fact]
+    public async Task GetMultipleCommentsOnObservation()
+    {
+        //Arrange
+        Author author1 = new Author{UserName = "Emil"};
+        Author author2 = new Author{UserName = "Jonas"};
+        Taxon taxon = new Taxon{Name = "Real Animal"};
+        ObservationDto obs1 = new ObservationDto{Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Prøv at se den her abe jeg lige så", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        CommentDto com1 = new CommentDto{AuthorName = "Jonas", obsId = 0, Text = "L abe + jeg framemogger dig + aben ligner dig + downvoter alle dine posts + sletter din account"};
+        CommentDto com2 = new CommentDto { AuthorName = "Jonas", obsId = 0, Text = "+ goofy" };
+        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "Ødelagde lige ham her gutten i hans kommentarfelt", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+
+        await _postRepository.CreateObservations([obs1, obs2]);
+        await _postRepository.CreateComments([com1, com2]);
+
+        //Act
+        var records = await service.GetComments(obs1.Id);
+
+        //Assert
+        Assert.NotEmpty(records);
+        Assert.Equal(2, records.Count);
+
+        var record1 = Assert.Single(records.Where(o => o.Text == com1.Text));
+        var record2 = Assert.Single(records.Where(o => o.Text == com2.Text));
+
+        CompareComments(com1, record1);
+        CompareComments(com2, record2);
+    }
+
+    [Fact]
+    public async Task GetSingleProposalsOnObservation()
+    {
+        //Arrange
+        ObservationDto obs1 = new ObservationDto{Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Sej and der var ægte", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ObservationDto obs2 = new ObservationDto{Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "sikke en sjov tur på papmuseet", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop = new ProposalDto{Id = 0, AuthorName = "Jonas", obsId = 0, TaxonName = "Fake Animal", Text = "den var lavet af pap. er du blind? eller bare dum?", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+
+        await _postRepository.CreateObservations([obs1, obs2]);
+        await _postRepository.CreateProposals([prop]);
+
+        //Act
+        var proposals = await service.GetProposals(obs1.Id);
+
+        //Assert
+        Assert.NotEmpty(proposals);
+        Assert.Single(proposals);
+
+        var proposal = proposals[0];
+
+        CompareProposals(prop, proposal);
+    }
+
+    //NEEDS LOGIC WHEN INSERTING PROPOSALS TO WORK. CAN'T CURRENTLY TEST :(
+    /*[Fact]
+    public void GetProposalsOnNonExistingObservation()
+    {
+        //Arrange
+
+
+        //Act
+
+
+        //Assert
+        
+    }*/
+
+    [Fact]
+    public async Task GetMultipleProposalsOnObservation()
+    {
+        //Arrange
+        ObservationDto obs1 = new ObservationDto { Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Sej and der var ægte", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "sikke en sjov tur på papmuseet", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop1 = new ProposalDto { Id = 0, AuthorName = "Jonas", obsId = 0, TaxonName = "Fake Animal", Text = "den var lavet af pap. er du blind? eller bare dum?", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop2 = new ProposalDto{Id = 1, AuthorName = "Emil", obsId = 0, TaxonName = "Fake Animal", Text = "den er meget flot, men det er altså ikke en rigtig and", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+
+        await _postRepository.CreateObservations([obs1, obs2]);
+        await _postRepository.CreateProposals([prop1, prop2]);
+
+        //Act
+        var records = await service.GetProposals(obs1.Id);
+
+        //Assert
+        Assert.NotEmpty(records);
+        Assert.Equal(2, records.Count);
+
+        var record1 = Assert.Single(records.Where(o => o.Text == prop1.Text));
+        var record2 = Assert.Single(records.Where(o => o.Text == prop2.Text));
+
+        CompareProposals(prop1, record1);
+        CompareProposals(prop2, record2);
+    }
+
+
+ 
+
+    private void CompareComments(CommentDto com1, CommentDto com2)
+    {
+        Assert.NotNull(com1);
+        Assert.NotNull(com2);
+
+        Assert.Equal(com1.Text, com2.Text);
+        Assert.Equal(com1.AuthorName, com2.AuthorName);
+        Assert.Equal(com1.Timestamp, com2.Timestamp);
+    }
+
+    private void CompareProposals(ProposalDto prop1, ProposalDto prop2)
+    {
+        Assert.NotNull(prop1);
+        Assert.NotNull(prop2);
+
+        Assert.Equal(prop1.Id, prop2.Id);
+        Assert.Equal(prop1.TaxonName, prop2.TaxonName);
+        Assert.Equal(prop1.Text, prop2.Text);
+        Assert.Equal(prop1.AuthorName, prop2.AuthorName);
+        Assert.Equal(prop1.Timestamp, prop2.Timestamp);
+    }
+
+    public void Dispose()
+    {
+        
+    }
+
+    //---------------------------- Fake Repository Classes --------------------------------------------------------------------------------------------------------------------------------
+
+    private class FakePostRepository : IPostRepository
+    {
+        List<ObservationDto> Observations;
+        List<CommentDto> Comments;
+        List<ProposalDto> Proposals;
+
+        public FakePostRepository()
+        {
+            Observations = new List<ObservationDto>();
+            Comments = new List<CommentDto>();
+            Proposals = new List<ProposalDto>();
+        }
+
+        public Task<List<int>> CreateObservations(List<ObservationDto> observations)
+        {
+            foreach(ObservationDto observation in observations)
+            {
+                Observations.Add(observation);
+            }
+
+            return Task.FromResult(new List<int>());
+        }
+
+        public Task<ObservationDto?> ReadSingleObservation(int observationID)
+        {
+            var observation = Observations.FirstOrDefault(o => o.Id == observationID);
+
+            return Task.FromResult(observation);
+        }
+        public Task<List<ObservationDto>> ReadObservations(string authorID)
+        {
+            List<ObservationDto> authorvations = new List<ObservationDto>();
+            foreach(ObservationDto observation in Observations)
+            {
+                if(observation.AuthorId == authorID) authorvations.Add(observation);
+            }
+            return Task.FromResult(authorvations);
+        }
+        public Task<List<ObservationDto>> ReadAllObservations()
+        {
+            return Task.FromResult(Observations);
+        }   
+        public Task HandleForgottenUserObservations(string authorID, bool keepObservations)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<List<int>> CreateComments(List<CommentDto> comments)
+        {
+            foreach(CommentDto comment in comments)
+            {
+                Comments.Add(comment);
+            }
+
+            return Task.FromResult(new List<int>());
+        }
+        public Task<List<CommentDto>> ReadCommentsFromObs(int obsID)
+        {
+            List<CommentDto> comments = new List<CommentDto>();
+            foreach(CommentDto comment in Comments)
+            {
+                if(comment.obsId == obsID) comments.Add(comment);
+            }
+            return Task.FromResult(comments);
+        }
+        public Task<List<CommentDto>> ReadCommentsFromAuthor(string authorID)
+        {
+            List<CommentDto> comments = new List<CommentDto>();
+            foreach (CommentDto comment in Comments)
+            {
+                if (comment.AuthorId == authorID)
+                    comments.Add(comment);
+            }
+            return Task.FromResult(comments);
+        }
+        public Task<List<int>> CreateProposals(List<ProposalDto> proposals)
+        {
+            foreach(ProposalDto proposal in proposals)
+            {
+                Proposals.Add(proposal);
+            }
+
+            return Task.FromResult(new List<int>());
+        }
+        public Task<List<ProposalDto>> ReadProposalsFromObs(int obsID)
+        {
+            List<ProposalDto> proposals = new List<ProposalDto>();
+            foreach(ProposalDto proposal in Proposals)
+            {
+                if(proposal.obsId == obsID) proposals.Add(proposal);
+            }
+            return Task.FromResult(proposals);
+        }
+        public Task<List<ProposalDto>> ReadProposalsFromAuthor(string authorID)
+        {
+            List<ProposalDto> proposals = new List<ProposalDto>();
+            foreach (ProposalDto proposal in Proposals)
+            {
+                if (proposal.AuthorId == authorID)
+                    proposals.Add(proposal);
+            }
+            return Task.FromResult(proposals);
+        }
+
+        public Task<List<ObservationDto>> ReadObservationsFromTaxon(int taxonID)
+        {
+            throw new NotImplementedException();
+        }
+    }
+}
