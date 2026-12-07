@@ -22,11 +22,13 @@ public class LoginModel : PageModel
 {
     private readonly SignInManager<Author> _signInManager;
     private readonly ILogger<LoginModel> _logger;
+    private readonly UserManager<Author> _userManager;
 
-    public LoginModel(SignInManager<Author> signInManager, ILogger<LoginModel> logger)
+    public LoginModel(SignInManager<Author> signInManager, ILogger<LoginModel> logger, UserManager<Author> userManager)
     {
         _signInManager = signInManager;
         _logger = logger;
+        _userManager = userManager;
     }
 
     /// <summary>
@@ -66,8 +68,8 @@ public class LoginModel : PageModel
         ///     directly from your code. This API may change or be removed in future releases.
         /// </summary>
         [Required]
-        [EmailAddress]
-        public string Email { get; set; } = default!;
+        [Display(Name = "Username")]
+        public string Username { get; set; } = default!;
 
         /// <summary>
         ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
@@ -110,9 +112,17 @@ public class LoginModel : PageModel
 
         if (ModelState.IsValid)
         {
+            var user = await _userManager.FindByNameAsync(Input.Username);
+            if (user == null && Input.Username.Contains('@'))
+            {
+                user = await _userManager.FindByEmailAsync(Input.Username);
+            }
+
+            var loginKey = user.UserName;
+
             // This doesn't count login failures towards account lockout
             // To enable password failures to trigger account lockout, set lockoutOnFailure: true
-            var result = await _signInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: false);
+            var result = await _signInManager.PasswordSignInAsync(loginKey, Input.Password, Input.RememberMe, lockoutOnFailure: false);
             if (result.Succeeded)
             {
                 _logger.LogInformation("User logged in.");
