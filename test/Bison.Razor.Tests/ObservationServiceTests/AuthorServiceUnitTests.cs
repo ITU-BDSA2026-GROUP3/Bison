@@ -20,6 +20,30 @@ public class AuthorServiceUnitTests : IDisposable
         service = new AuthorService(_postRepository, _authorRepository);
     }
 
+    [Fact]
+    public async Task GetAuthorFromId()
+    {
+        var author = new AuthorDto();
+        author.Id = "10";
+        author.Name = "testname";
+        
+        await _authorRepository.CreateAuthors(new List<AuthorDto> {author});
+        AuthorDto result = await service.GetAuthor(author.Id);
+        Assert.Equal(author.Name, result.Name);
+    }
+
+    [Fact]
+    public async void GetAuthorsFromSearch()
+    {
+        var author = new AuthorDto();
+        author.Id = "10";
+        author.Name = "testname";
+        
+        await _authorRepository.CreateAuthors(new List<AuthorDto> {author});
+        List<AuthorDto> result = await service.GetAuthorsFromSearch(author.Name);
+        Assert.Equal(author.Name, result.First().Name);
+    }
+
     
 
 
@@ -172,7 +196,12 @@ public class AuthorServiceUnitTests : IDisposable
         }
         public Task<List<AuthorDto>> SearchAuthors(string searchTerm)
         {
-            return Task.FromResult(new List<AuthorDto>());
+            List<AuthorDto> returning = new List<AuthorDto>();
+            foreach(AuthorDto author in Authors)
+            {
+                if (author.Name == searchTerm) returning.Add(author);
+            }
+            return Task.FromResult(returning);
         }
     }
 
