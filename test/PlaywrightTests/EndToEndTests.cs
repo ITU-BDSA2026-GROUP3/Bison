@@ -63,31 +63,17 @@ namespace PlaywrightTests
 
             await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username" }).FillAsync("TestUser");
 
-            Console.WriteLine("Wrote username");
-
             await Page.GetByRole(AriaRole.Textbox, new() { Name = "Email" }).FillAsync("test@testmail.mail");
-
-            Console.WriteLine("Wrote email");
 
             await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true }).FillAsync("pAsSwOrD_123");
 
-            Console.WriteLine("Wrote password");
-
             await Page.GetByRole(AriaRole.Textbox, new() { Name = "Confirm Password" }).FillAsync("pAsSwOrD_123");
-
-            Console.WriteLine("Confirmed password");
 
             await Page.GetByRole(AriaRole.Button, new(){Name = "Register"}).ClickAsync();
 
-            Console.WriteLine("Clicked register");
-
             await Expect(Page).ToHaveURLAsync(new Regex(".*Identity/Account/RegisterConfirmation.*"));
 
-            Console.WriteLine("On register page");
-
             await Page.GetByRole(AriaRole.Link, new() { Name = "Click here to confirm your" }).ClickAsync();
-
-            Console.WriteLine("Clicked confirm");
 
 
             // Login portion

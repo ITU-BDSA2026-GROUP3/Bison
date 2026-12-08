@@ -29,6 +29,8 @@ public class AuthenticationTests : IDisposable, IClassFixture<RazorServiceFactor
     [Theory]
     [InlineData("/obs")] //Public Timeline
     [InlineData("/ob/1")] //Details
+    [InlineData("/obs/1")] //User Timeline
+    [InlineData("/Authors/Search")] 
 
     public async Task EndpointsReturnSuccessForUserNotLoggedIn(string url)
     {
@@ -48,10 +50,9 @@ public class AuthenticationTests : IDisposable, IClassFixture<RazorServiceFactor
         response.EnsureSuccessStatusCode(); // Status Code 200-299
         Assert.Equal("text/html; charset=utf-8", response.Content.Headers.ContentType.ToString());
     }
-
+    
     [Theory]
-    [InlineData("/obs/1")] //User Timeline
-
+    [InlineData("/AboutMe")]
     public async Task EndpointsReturnDeniedForUserNotLoggedIn(string url)
     {
         // Arrange
@@ -74,6 +75,7 @@ public class AuthenticationTests : IDisposable, IClassFixture<RazorServiceFactor
     [InlineData("/obs")] //Public Timeline
     [InlineData("/ob/1")] //Details
     [InlineData("/obs/1")] //User Timeline
+    [InlineData("/Authors/Search")] 
 
     public async Task EndpointsReturnSuccessForUserLoggedIn(string url)
     {
