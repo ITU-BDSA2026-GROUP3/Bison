@@ -58,20 +58,36 @@ namespace PlaywrightTests
             // Click the Register link.
             await Page.GetByRole(AriaRole.Link, new(){Name = "Register"}).ClickAsync();
 
-            // Expects the URL to be registration page.
+            // Expects the URL to be registration Page.
             await Expect(Page).ToHaveURLAsync(new Regex(".*Identity/Account/Register"));
 
-            await Page.Locator("css=#Input_Email").FillAsync("test@testmail.mail");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username" }).FillAsync("TestUser");
 
-            await Page.Locator("css=#Input_Password").FillAsync("pAsSwOrD_123");
+            Console.WriteLine("Wrote username");
 
-            await Page.Locator("css=#Input_ConfirmPassword").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Email" }).FillAsync("test@testmail.mail");
+
+            Console.WriteLine("Wrote email");
+
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true }).FillAsync("pAsSwOrD_123");
+
+            Console.WriteLine("Wrote password");
+
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Confirm Password" }).FillAsync("pAsSwOrD_123");
+
+            Console.WriteLine("Confirmed password");
 
             await Page.GetByRole(AriaRole.Button, new(){Name = "Register"}).ClickAsync();
 
+            Console.WriteLine("Clicked register");
+
             await Expect(Page).ToHaveURLAsync(new Regex(".*Identity/Account/RegisterConfirmation.*"));
 
-            await Page.GetByRole(AriaRole.Link, new(){Name = "Click here to confirm your account"}).ClickAsync();
+            Console.WriteLine("On register page");
+
+            await Page.GetByRole(AriaRole.Link, new() { Name = "Click here to confirm your" }).ClickAsync();
+
+            Console.WriteLine("Clicked confirm");
 
 
             // Login portion
@@ -79,21 +95,21 @@ namespace PlaywrightTests
 
             await Expect(Page).ToHaveURLAsync(new Regex(".*Identity/Account/Login"));
 
-            await Page.Locator("css=#Input_Email").FillAsync("test@testmail.mail");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username/Email" }).FillAsync("test@testmail.mail");
 
-            await Page.Locator("css=#Input_Password").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true }).FillAsync("pAsSwOrD_123");
 
             await Page.GetByRole(AriaRole.Button, new(){Name = "Log in"}).ClickAsync();
 
 
 
-            // Expect being redirected to the public page and the my observations link to be there after logging in.
+            // Expect being redirected to the public Page and the my observations link to be there after logging in.
             await Expect(Page).ToHaveURLAsync(new Regex(".*obs"));
 
             await Expect(Page.GetByRole(AriaRole.Link, new(){Name = "My Observations"})).ToHaveCountAsync(1);
 
             // Finally log out again
-            await Page.GetByRole(AriaRole.Link, new(){Name = "Logout [test@testmail.mail]"}).ClickAsync();
+            await Page.GetByRole(AriaRole.Link, new(){Name = "Logout [TestUser]"}).ClickAsync();
 
             await Expect(Page).ToHaveURLAsync(new Regex(".*Identity/Account/Logout"));
 
@@ -114,12 +130,12 @@ namespace PlaywrightTests
 
             await Expect(Page).ToHaveURLAsync(new Regex(".*Identity/Account/Login"));
 
-            await Page.Locator("css=#Input_Email").FillAsync("test@testmail.mail");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username/Email" }).FillAsync("test@testmail.mail");
 
-            await Page.Locator("css=#Input_Password").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true }).FillAsync("pAsSwOrD_123");
 
 
-            // Expect to still be on the login page, but with a warning
+            // Expect to still be on the login Page, but with a warning
             await Page.GetByRole(AriaRole.Button, new(){Name = "Log in"}).ClickAsync();
 
             await Expect(Page.GetByText("Invalid login attempt.")).ToHaveCountAsync(1);
@@ -130,15 +146,17 @@ namespace PlaywrightTests
             // Click the Register link.
             await Page.GetByRole(AriaRole.Link, new(){Name = "Register as a new user"}).ClickAsync();
 
-            await Page.Locator("css=#Input_Email").FillAsync("test@testmail.mail");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username" }).FillAsync("TestUser");
 
-            await Page.Locator("css=#Input_Password").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Email" }).FillAsync("test@testmail.mail");
 
-            await Page.Locator("css=#Input_ConfirmPassword").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true }).FillAsync("pAsSwOrD_123");
+
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Confirm Password" }).FillAsync("pAsSwOrD_123");
 
             await Page.GetByRole(AriaRole.Button, new(){Name = "Register"}).ClickAsync();
 
-            await Page.GetByRole(AriaRole.Link, new(){Name = "Click here to confirm your account"}).ClickAsync();
+            await Page.GetByRole(AriaRole.Link, new() { Name = "Click here to confirm your" }).ClickAsync();
 
 
             //atempt to login to with false password
@@ -147,11 +165,11 @@ namespace PlaywrightTests
 
             await Expect(Page).ToHaveURLAsync(new Regex(".*Identity/Account/Login"));
 
-            await Page.Locator("css=#Input_Email").FillAsync("test@testmail.mail");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username/Email" }).FillAsync("test@testmail.mail");
 
-            await Page.Locator("css=#Input_Password").FillAsync("321_DrOwSsAp");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true }).FillAsync("321_DrOwSsAp");
 
-            // Expect to still be on the login page, but with a warning
+            // Expect to still be on the login Page, but with a warning
             await Page.GetByRole(AriaRole.Button, new(){Name = "Log in"}).ClickAsync();
 
             await Expect(Page.GetByText("Invalid login attempt.")).ToHaveCountAsync(1);
@@ -166,29 +184,31 @@ namespace PlaywrightTests
 
             await Page.GetByRole(AriaRole.Link, new(){Name = "Register"}).ClickAsync();
 
-            await Page.Locator("css=#Input_Email").FillAsync("test@testmail.mail");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username" }).FillAsync("TestUser");
 
-            await Page.Locator("css=#Input_Password").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Email" }).FillAsync("test@testmail.mail");
 
-            await Page.Locator("css=#Input_ConfirmPassword").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true }).FillAsync("pAsSwOrD_123");
+
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Confirm Password" }).FillAsync("pAsSwOrD_123");
 
             await Page.GetByRole(AriaRole.Button, new(){Name = "Register"}).ClickAsync();
-            await Page.GetByRole(AriaRole.Link, new(){Name = "Click here to confirm your account"}).ClickAsync();
+            await Page.GetByRole(AriaRole.Link, new() { Name = "Click here to confirm your" }).ClickAsync();
 
 
             // Login portion
             await Page.GetByRole(AriaRole.Link, new(){Name = "Login"}).ClickAsync();
 
-            await Page.Locator("css=#Input_Email").FillAsync("test@testmail.mail");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username/Email" }).FillAsync("test@testmail.mail");
 
-            await Page.Locator("css=#Input_Password").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true }).FillAsync("pAsSwOrD_123");
 
             await Page.GetByRole(AriaRole.Button, new(){Name = "Log in"}).ClickAsync();
 
             // posting portion
-            // expect to be on public page
+            // expect to be on public Page
             await Expect(Page).ToHaveURLAsync(new Regex(".*/obs"));
-            await Expect(Page.GetByText("Hello what did you see, test@testmail.mail?")).ToHaveCountAsync(1);
+            await Expect(Page.GetByText("Hello what did you see, TestUser?")).ToHaveCountAsync(1);
             
             await Page.Locator("css=#NewObservationText").FillAsync("I saw mommy kissing Santa Claus");
 
@@ -216,11 +236,13 @@ namespace PlaywrightTests
 
             await Page.GetByRole(AriaRole.Link, new(){Name = "Register"}).ClickAsync();
 
-            await Page.Locator("css=#Input_Email").FillAsync("test@testmail.mail");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username" }).FillAsync("TestUser");
 
-            await Page.Locator("css=#Input_Password").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Email" }).FillAsync("test@testmail.mail");
 
-            await Page.Locator("css=#Input_ConfirmPassword").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true }).FillAsync("pAsSwOrD_123");
+
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Confirm Password" }).FillAsync("pAsSwOrD_123");
 
             await Page.GetByRole(AriaRole.Button, new()
             {
@@ -228,22 +250,22 @@ namespace PlaywrightTests
             }).ClickAsync();
             await Page.GetByRole(AriaRole.Link, new()
             {
-                Name = "Click here to confirm your account"
+                Name = "Click here to confirm your"
             }).ClickAsync();
 
 
             // Login portion
             await Page.GetByRole(AriaRole.Link, new(){Name = "Login"}).ClickAsync();
 
-            await Page.Locator("css=#Input_Email").FillAsync("test@testmail.mail");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username/Email" }).FillAsync("test@testmail.mail");
 
-            await Page.Locator("css=#Input_Password").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true }).FillAsync("pAsSwOrD_123");
 
             await Page.GetByRole(AriaRole.Button, new(){Name = "Log in"}).ClickAsync();
 
             
             // posting portion
-            // expect to be on public page
+            // expect to be on public Page
             await Expect(Page).ToHaveURLAsync(new Regex(".*/obs"));
 
             await Page.GetByRole(AriaRole.Link, new(){Name = "View details"}).First.ClickAsync();
@@ -265,29 +287,31 @@ namespace PlaywrightTests
 
             await Page.GetByRole(AriaRole.Link, new(){Name = "Register"}).ClickAsync();
 
-            await Page.Locator("css=#Input_Email").FillAsync("test@testmail.mail");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username" }).FillAsync("TestUser");
 
-            await Page.Locator("css=#Input_Password").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Email" }).FillAsync("test@testmail.mail");
 
-            await Page.Locator("css=#Input_ConfirmPassword").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true }).FillAsync("pAsSwOrD_123");
+
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Confirm Password" }).FillAsync("pAsSwOrD_123");
 
             await Page.GetByRole(AriaRole.Button, new(){Name = "Register"}).ClickAsync();
 
-            await Page.GetByRole(AriaRole.Link, new(){Name = "Click here to confirm your account"}).ClickAsync();
+            await Page.GetByRole(AriaRole.Link, new() { Name = "Click here to confirm your" }).ClickAsync();
 
 
             // Login portion
             await Page.GetByRole(AriaRole.Link, new(){Name = "Login"}).ClickAsync();
 
-            await Page.Locator("css=#Input_Email").FillAsync("test@testmail.mail");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username/Email" }).FillAsync("test@testmail.mail");
 
-            await Page.Locator("css=#Input_Password").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true }).FillAsync("pAsSwOrD_123");
 
             await Page.GetByRole(AriaRole.Button, new(){Name = "Log in"}).ClickAsync();
 
 
             // posting portion
-            // expect to be on public page
+            // expect to be on public Page
             await Expect(Page).ToHaveURLAsync(new Regex(".*/obs"));
 
             await Page.GetByRole(AriaRole.Link, new(){Name = "View details"}).First.ClickAsync();
@@ -302,7 +326,7 @@ namespace PlaywrightTests
 
             //expect that there is a list element that somewhere has the following two pieces of text
             await Expect(Page.GetByRole(AriaRole.Listitem).Filter(new(){
-                HasText = "test@testmail.mail Proposed: Bird"
+                HasText = "TestUser Proposed: Bird"
             }).Filter(new()
             {
                 HasText = "This is a bird of some kind, but not a heron"

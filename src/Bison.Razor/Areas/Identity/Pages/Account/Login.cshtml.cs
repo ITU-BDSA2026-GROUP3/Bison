@@ -118,6 +118,12 @@ public class LoginModel : PageModel
                 user = await _userManager.FindByEmailAsync(Input.Username);
             }
 
+            if(user == null)
+            {
+                ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+                return Page();
+            }
+
             var loginKey = user.UserName;
 
             // This doesn't count login failures towards account lockout
