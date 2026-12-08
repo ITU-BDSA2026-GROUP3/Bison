@@ -11,10 +11,12 @@ public class DetailsServiceUnitTests : IDisposable
 {
     IDetailsService service;
     IPostRepository _postRepository;
+    ITaxonRepository _taxonrepository;
 
     public DetailsServiceUnitTests()
     {
         _postRepository = new FakePostRepository();
+        _taxonrepository = new FakeTaxonRepository();
 
         service = new DetailsService(_postRepository);
     }
@@ -147,6 +149,38 @@ public class DetailsServiceUnitTests : IDisposable
 
         CompareProposals(prop1, record1);
         CompareProposals(prop2, record2);
+    }
+
+    [Fact]
+    public async Task CreateComment() //these feel like dumb tests
+    {
+        var obs = new ObservationDto();
+        obs.AuthorId = "1";
+        obs.AuthorName = "test";
+        obs.Id = 10;
+        await _postRepository.CreateObservations(new List<ObservationDto> {obs} );
+        await service.CreateComment("test", obs.AuthorId, obs.Id);
+        List<CommentDto> list = await _postRepository.ReadCommentsFromAuthor(obs.AuthorId);
+        CommentDto comment = list.First();
+        Assert.Equal("test", comment.Text);
+    }
+
+    [Fact]
+    public async void CreateProposal()
+    {
+        var obs = new ObservationDto();
+        obs.AuthorId = "1";
+        obs.AuthorName = "test";
+        obs.Id = 10;
+        await _postRepository.CreateObservations(new List<ObservationDto> {obs} );
+        TaxonDto taxon = new TaxonDto();
+        taxon.Id = 1;
+        taxon.Name = "test";
+        await _taxonrepository.CreateTaxons(new List<TaxonDto>() {taxon});
+        await service.CreateProposal("test", obs.AuthorId, obs.Id, taxon.Id);
+        List<ProposalDto> list = await _postRepository.ReadProposalsFromAuthor(obs.AuthorId);
+        ProposalDto comment = list.First();
+        Assert.Equal("test", comment.Text);
     }
 
 
@@ -288,6 +322,38 @@ public class DetailsServiceUnitTests : IDisposable
         public Task<List<ObservationDto>> ReadObservationsFromTaxon(int taxonID)
         {
             throw new NotImplementedException();
+        }
+    }
+    private class FakeTaxonRepository : ITaxonRepository
+    {
+        List<TaxonDto> taxi;
+        public FakeTaxonRepository() 
+        {
+            taxi = new List<TaxonDto>();
+        }
+
+        public Task<List<int>> CreateTaxons(List<TaxonDto> taxons)
+        {
+            foreach(TaxonDto tax in taxons)
+            {
+                taxi.Add(tax);
+            }
+            return Task.FromResult(new List<int>());
+        }
+
+        public Task<List<TaxonDto>> getAllTaxons()
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<TaxonDto?> getTaxon(int taxonId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<List<TaxonDto>> GetTaxons()
+        {
+            return Task.FromResult(taxi);
         }
     }
 }
