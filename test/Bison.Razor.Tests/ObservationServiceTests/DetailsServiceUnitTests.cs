@@ -45,19 +45,16 @@ public class DetailsServiceUnitTests : IDisposable
 
     
     //NEEDS LOGIC WHEN INSERTING COMMENTS TO WORK. CAN'T CURRENTLY TEST :(
-    /*[Fact]
-    public void GetCommentsOnNonExistingObservation()
+    [Fact]
+    public async void GetCommentsOnNonExistingObservation()
     {
-        //Arrange
-        var com = new CommentViewModel(0L, "I COMMENTED HIHIIHIHIHIH");
-        DatabaseHandler.AddComment(com);
-
-        //Act
-        var comments = service.GetComments(0L);
-
-        //Assert
-        Assert.Empty(comments);
-    }*/
+        CommentDto comm = new CommentDto();
+        comm.Text = "Text";
+        comm.AuthorId = "1";
+        await _postRepository.CreateComments(new List<CommentDto>() {comm});
+        List<CommentDto> list = await service.GetComments(999);
+        Assert.Empty(list);
+    }
 
     [Fact]
     public async Task GetMultipleCommentsOnObservation()
@@ -115,18 +112,13 @@ public class DetailsServiceUnitTests : IDisposable
     [Fact]
     public async void GetProposalsOnNonExistingObservation()
     {
-        var obs = new ObservationDto();
-        obs.AuthorId = "1";
-        obs.AuthorName = "test";
-        obs.Id = 10;
-        TaxonDto taxon = new TaxonDto();
-        taxon.Id = 1;
-        taxon.Name = "test";
-        await _taxonrepository.CreateTaxons(new List<TaxonDto>() {taxon});
-        await service.CreateProposal("test", obs.AuthorId, obs.Id, taxon.Id);
-        List<ProposalDto> list = await service.GetProposalsFromAuthor(obs.AuthorId);
-        ProposalDto comment = list.First();
-        Assert.Equal("test", comment.Text);
+        var propal = new ProposalDto();
+        propal.Text = "test";
+        propal.Id = 10;
+        propal.AuthorId = "text";
+        await _postRepository.CreateProposals(new List<ProposalDto> {propal});
+        List<ProposalDto> list = await service.GetProposals(999);
+        Assert.Empty(list);
     }
 
     [Fact]
