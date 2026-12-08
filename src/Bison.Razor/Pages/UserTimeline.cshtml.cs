@@ -99,7 +99,14 @@ public class UserTimelineModel : PageModel
 
     private async Task LoadPageDataAsync(string authorId, int page)
     {
-        author = await _authorService.GetAuthor(authorId);
+        try
+        {
+            author = await _authorService.GetAuthor(authorId);
+        }
+        catch
+        {
+
+        }
 
         CurrentPage = Math.Max(page,1);
 

@@ -53,17 +53,6 @@ namespace Bison.infrastructure.Repositories
 
             return observations;
         }
-        /*public async Task<List<Post>> ReadPostsByAuthor(string authorID)
-        {
-            return await _bisonContext.Set<Post>()
-                .Include(post => post.Author)
-                .Include(post => (post as Proposal).Observation)
-                .Include(post => (post as Proposal).Taxon)
-                .Include(post => (post as Comment).Observation)
-                .Where(post => !post.IsDeleted && post.Author != null && !post.Author.IsDeleted && post.Author.Id == authorID)
-                .OrderByDescending(post => post.TimeStamp)
-                .ToListAsync();
-        }*/
         
         public async Task<List<ObservationDto>> ReadAllObservations()
         {

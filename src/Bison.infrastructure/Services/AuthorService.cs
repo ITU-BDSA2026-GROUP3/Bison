@@ -2,10 +2,10 @@
 using Bison.infrastructure.Repositories;
 public interface IAuthorService
 {
-    public Task<AuthorDto?> GetAuthor(string authorId); // maybe go to an author service?
-    public Task<List<AuthorDto>> GetAuthorsFromSearch(string search);// maybe go to an author service?
+    public Task<AuthorDto> GetAuthor(string authorId);
+    public Task<List<AuthorDto>> GetAuthorsFromSearch(string search);
 
-    public Task ForgetUser(string authorId, bool keepObservations); // could go to a service for personal information
+    public Task ForgetUser(string authorId, bool keepObservations);
 }
 
 public class AuthorService : IAuthorService
@@ -18,13 +18,13 @@ public class AuthorService : IAuthorService
         _PostRepository = postRepository;
         _AuthorRepository = authorRepository;
     }
-    public async Task<AuthorDto?> GetAuthor(string authorId)
+    public async Task<AuthorDto> GetAuthor(string authorId)
     {
 
         AuthorDto repoQueryResult = await _AuthorRepository.getAuthor(authorId);
         if (repoQueryResult == null)
         {
-            return null;
+            throw new InvalidOperationException("Author not found.");
         }
         AuthorDto dto = new AuthorDto
         {

@@ -72,7 +72,14 @@ public class DetailsModel : PageModel
 
     private async Task<bool> LoadPageDataAsync(int id)
     {
-        Observation = await _observationService.GetObservationFromId(id);
+        try
+        {
+            Observation = await _observationService.GetObservationFromId(id);
+        }
+        catch
+        {
+
+        }
         if (Observation == null)
         {
             return false;

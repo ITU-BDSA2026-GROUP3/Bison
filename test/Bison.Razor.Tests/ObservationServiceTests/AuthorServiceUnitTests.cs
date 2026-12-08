@@ -2,6 +2,8 @@ using Bison.infrastructure.DTOs;
 using Bison.infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Xunit;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace Bison.Razor.Tests;
 
@@ -23,42 +25,95 @@ public class AuthorServiceUnitTests : IDisposable
     [Fact]
     public async Task GetAuthorFromId()
     {
-        var author = new AuthorDto();
-        author.Id = "10";
-        author.Name = "testname";
-        
-        await _authorRepository.CreateAuthors(new List<AuthorDto> {author});
-        AuthorDto result = await service.GetAuthor(author.Id);
-        Assert.Equal(author.Name, result.Name);
+        //arrange
+        var author1 = new AuthorDto() { Id = "1", Name = "Villads", Email = "Villads@mail.com" };
+        var author2 = new AuthorDto() { Id = "2", Name = "Jollads", Email = "Jollads@mail.com" };
+        var author3 = new AuthorDto() { Id = "3", Name = "Jonas", Email = "Jonas@mail.com" };
+        var author4 = new AuthorDto() { Id = "4", Name = "Jonass", Email = "Jonass@mail.com" }; // evil Jonas
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author1, author2, author3, author4 });
+
+        //act
+        AuthorDto result = await service.GetAuthor(author1.Id);
+
+        //assert
+        Assert.Equal(author1.Name, result.Name);
+    }
+
+    [Fact]
+    public async Task GetAuthorFromInvalidId()
+    {
+        var author1 = new AuthorDto() { Id = "1", Name = "Villads", Email = "Villads@mail.com" };
+        var author2 = new AuthorDto() { Id = "2", Name = "Jollads", Email = "Jollads@mail.com" };
+        var author3 = new AuthorDto() { Id = "3", Name = "Jonas", Email = "Jonas@mail.com" };
+        var author4 = new AuthorDto() { Id = "4", Name = "Jonass", Email = "Jonass@mail.com" }; // evil Jonas
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author1, author2, author3, author4 });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.GetAuthor("LUPPABA!"));
     }
 
     [Fact]
     public async void GetAuthorsFromSearch()
     {
-        var author = new AuthorDto();
-        author.Id = "10";
-        author.Name = "testname";
-        
-        await _authorRepository.CreateAuthors(new List<AuthorDto> {author});
-        List<AuthorDto> result = await service.GetAuthorsFromSearch(author.Name);
-        Assert.Equal(author.Name, result.First().Name);
+        //arrange
+        var author1 = new AuthorDto() { Id = "1", Name = "Villads", Email = "Villads@mail.com" };
+        var author2 = new AuthorDto() { Id = "2", Name = "Jollads", Email = "Jollads@mail.com" };
+        var author3 = new AuthorDto() { Id = "3", Name = "Jonas", Email = "Jonas@mail.com" };
+        var author4 = new AuthorDto() { Id = "4", Name = "Jonass", Email = "Jonass@mail.com" }; // evil Jonas
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author1, author2, author3, author4 });
+
+        //act
+        List<AuthorDto> result = await service.GetAuthorsFromSearch(author1.Name);
+
+        //assert
+        Assert.Single(result);
+        Assert.Equal(author1.Id, result.First().Id);
+    }
+
+    [Fact]
+    public async void GetMultipleFromSearch()
+    {
+        //arrange
+        var author1 = new AuthorDto() { Id = "1", Name = "Villads", Email = "Villads@mail.com" };
+        var author2 = new AuthorDto() { Id = "2", Name = "Jollads", Email = "Jollads@mail.com" };
+        var author3 = new AuthorDto() { Id = "3", Name = "Jonas", Email = "Jonas@mail.com" };
+        var author4 = new AuthorDto() { Id = "4", Name = "Jonass", Email = "Jonass@mail.com" }; // evil Jonas
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author1, author2, author3, author4 });
+
+        //act
+        List<AuthorDto> result = await service.GetAuthorsFromSearch("Jonas");
+
+        //assert
+        Assert.Equal(2, result.Count);
+        Assert.Single(result.Where(author => author.Id == author3.Id));
+        Assert.Single(result.Where(author => author.Id == author4.Id));
     }
 
     [Fact]
     public async void ForgetUser()
     {
-        var author = new AuthorDto();
-        author.Id = "10";
-        author.Name = "testname";
-        
-        await _authorRepository.CreateAuthors(new List<AuthorDto> {author});
-        await service.ForgetUser(author.Id, true);
-        List<AuthorDto> list = await _authorRepository.SearchAuthors(author.Name);
+        //arrange
+        var author1 = new AuthorDto() { Id = "1", Name = "Villads", Email = "Villads@mail.com" };
+        var author2 = new AuthorDto() { Id = "2", Name = "Jollads", Email = "Jollads@mail.com" };
+        var author3 = new AuthorDto() { Id = "3", Name = "Jonas", Email = "Jonas@mail.com" };
+        await _authorRepository.CreateAuthors(new List<AuthorDto> {author1,author2,author3});
+
+
+        var obs1 = new ObservationDto() { Id = 1, AuthorId = "1", AuthorName = "Villads", Text = "I saw this thing at my home address at..." };
+        var obs2 = new ObservationDto() { Id = 2, AuthorId = "1", AuthorName = "Villads", Text = "I saw a blurred shape"};
+        var obs3 = new ObservationDto() { Id = 3, AuthorId = "2", AuthorName = "Jollads", Text = "My name is Jollads king of kings look on my works ye Mighty and despair!" };
+        await _postRepository.CreateObservations(new List<ObservationDto> { obs1, obs2, obs3 });
+
+        var comment1 = new CommentDto() { obsId = 2, AuthorId = "3", AuthorName = "Jonas", Text = "Get better glasses" };
+        var comment2 = new CommentDto() { obsId = 3, AuthorId = "1", AuthorName = "Villads", Text = "I would, but i can't see" };
+
+        //act
+        await service.ForgetUser(author1.Id, true);
+
+        //assert
+        List<AuthorDto> list = await _authorRepository.SearchAuthors(author1.Name);
         Assert.Empty(list);
     }
-
-    
-
 
 
 
@@ -231,7 +286,7 @@ public class AuthorServiceUnitTests : IDisposable
             List<AuthorDto> returning = new List<AuthorDto>();
             foreach(AuthorDto author in Authors)
             {
-                if (!string.IsNullOrEmpty(searchTerm) && author.Name == searchTerm) returning.Add(author);
+                if (!string.IsNullOrEmpty(searchTerm) && author.Name.Contains(searchTerm)) returning.Add(author);
             }
             return Task.FromResult(returning);
         }
