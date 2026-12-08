@@ -44,6 +44,19 @@ public class AuthorServiceUnitTests : IDisposable
         Assert.Equal(author.Name, result.First().Name);
     }
 
+    [Fact]
+    public async void ForgetUser()
+    {
+        var author = new AuthorDto();
+        author.Id = "10";
+        author.Name = "testname";
+        
+        await _authorRepository.CreateAuthors(new List<AuthorDto> {author});
+        await service.ForgetUser(author.Id, true);
+        List<AuthorDto> list = await _authorRepository.SearchAuthors(author.Name);
+        Assert.Empty(list);
+    }
+
     
 
 
@@ -100,7 +113,18 @@ public class AuthorServiceUnitTests : IDisposable
         }   
         public Task HandleForgottenUserObservations(string authorID, bool keepObservations)
         {
-            throw new NotImplementedException();
+            foreach (var observation in Observations)
+            {
+                if (keepObservations)
+                {
+                    observation.AuthorName = null;
+                }
+                else
+                {
+                    Observations.Remove(observation);
+                }
+            };
+            return Task.CompletedTask;
         }
 
         public Task<List<int>> CreateComments(List<CommentDto> comments)
@@ -192,6 +216,14 @@ public class AuthorServiceUnitTests : IDisposable
         }
         public Task AnonymizeAuthor(string authorID)
         {
+            
+            foreach(AuthorDto auth in Authors)
+            {
+                if (auth.Id == authorID) {
+                    auth.Name = "";
+                    return Task.FromResult(auth); 
+                }
+            }
             return Task.CompletedTask;
         }
         public Task<List<AuthorDto>> SearchAuthors(string searchTerm)
@@ -199,7 +231,7 @@ public class AuthorServiceUnitTests : IDisposable
             List<AuthorDto> returning = new List<AuthorDto>();
             foreach(AuthorDto author in Authors)
             {
-                if (author.Name == searchTerm) returning.Add(author);
+                if (!string.IsNullOrEmpty(searchTerm) && author.Name == searchTerm) returning.Add(author);
             }
             return Task.FromResult(returning);
         }
