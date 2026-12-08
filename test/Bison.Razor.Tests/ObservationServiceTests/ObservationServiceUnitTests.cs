@@ -3,6 +3,8 @@ using Bison.infrastructure.DTOs;
 using Bison.infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 
 namespace Bison.Razor.Tests;
 
@@ -21,6 +23,123 @@ public class ObservationServiceUnitTests : IDisposable
         _taxonRepository = new FakeTaxonRepository();
 
         service = new ObservationService(_postRepository, _authorRepository, _taxonRepository);
+    }
+
+    [Fact]
+    public async Task CreateObservation_ValidData_SavesObservation()
+    {
+        //arrange
+        var author = new AuthorDto { Id = "author-1" };
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author });
+        var taxon = new TaxonDto { Id = 10, Name = "Bison" };
+        await _taxonRepository.CreateTaxons(new List<TaxonDto> { taxon});
+
+        //act
+        var result = await service.CreateObservation("I saw a bison!", author.Id, taxon.Id);
+
+        //assert
+        var savedObservation = Assert.Single(await _postRepository.ReadAllObservations());
+
+        Assert.Equal("I saw a bison!", savedObservation.Text);
+        Assert.Equal(author.Id, savedObservation.AuthorId);
+        Assert.Equal(taxon.Id, savedObservation.TaxonId);
+        Assert.NotEqual(default(DateTime).ToString("MM/dd/yy H:mm:ss"), savedObservation.Timestamp);
+
+        //result
+        Assert.Single(result);
+    }
+
+    [Fact]
+    public async Task CreateObservation_ValidData_SavesObservation_img()
+    {
+        //arrange
+        var author = new AuthorDto { Id = "author-1" };
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author });
+        var taxon = new TaxonDto { Id = 10, Name = "Bison" };
+        await _taxonRepository.CreateTaxons(new List<TaxonDto> { taxon });
+
+        using var image = new Image<Rgb24>(668, 720);
+
+        image.ProcessPixelRows(accessor =>
+        {
+            for (int y = 0; y < accessor.Height; y++)
+            {
+                Span<Rgb24> row = accessor.GetRowSpan(y);
+
+                for (int x = 0; x < row.Length; x++)
+                {
+                    row[x] = new Rgb24(255, 0, 0);
+                }
+            }
+        });
+
+        using var ms = new MemoryStream();
+
+        image.SaveAsJpeg(ms);
+        byte[] jpegBytes = ms.ToArray();
+
+        // act
+        var result = await service.CreateObservation("I saw a bison!", author.Id, taxon.Id, jpegBytes, "CC");
+
+        // assert
+        var savedObservation = Assert.Single(await _postRepository.ReadAllObservations());
+
+        Assert.Equal("I saw a bison!", savedObservation.Text);
+        Assert.Equal(author.Id, savedObservation.AuthorId);
+        Assert.Equal(taxon.Id, savedObservation.TaxonId);
+        Assert.Equal(jpegBytes, savedObservation.ImgBytes);
+        Assert.Equal("CC", savedObservation.Licence);
+        Assert.NotEqual(default(DateTime).ToString("MM/dd/yy H:mm:ss"), savedObservation.Timestamp);
+
+
+        Assert.Single(result);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task CreateObservation_EmptyText_ThrowsException(string text)
+    {
+        var author = new AuthorDto { Id = "author-1" };
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author });
+        var taxon = new TaxonDto { Id = 10, Name = "Bison" };
+        await _taxonRepository.CreateTaxons(new List<TaxonDto> { taxon });
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => service.CreateObservation(text, "author-1", 10));
+
+        //Nothing should have been saved
+        Assert.Empty(await _postRepository.ReadAllObservations());
+    }
+
+    [Fact]
+    public async Task CreateObservation_InvalidAuthor_ThrowsException()
+    {
+        var author = new AuthorDto { Id = "author-1" };
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author });
+        var taxon = new TaxonDto { Id = 10, Name = "Bison" };
+        await _taxonRepository.CreateTaxons(new List<TaxonDto> { taxon });
+
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CreateObservation("I saw a bison!", "missing-author", taxon.Id));
+
+        Assert.Empty(await _postRepository.ReadAllObservations());
+
+    }
+
+    [Fact]
+    public async Task CreateObservation_InvalidTaxon_ThrowsException()
+    {
+        var author = new AuthorDto { Id = "author-1" };
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author });
+        var taxon = new TaxonDto { Id = 10, Name = "Bison" };
+        await _taxonRepository.CreateTaxons(new List<TaxonDto> { taxon });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.CreateObservation("I saw a bison!", author.Id, 999));
+
+        Assert.Empty(await _postRepository.ReadAllObservations());
+
     }
 
     [Fact]
@@ -281,8 +400,7 @@ public class ObservationServiceUnitTests : IDisposable
             {
                 Observations.Add(observation);
             }
-
-            return Task.FromResult(new List<int>());
+            return Task.FromResult(Enumerable.Range(1, observations.Count).ToList());
         }
 
         public Task<ObservationDto?> ReadSingleObservation(int observationID)
