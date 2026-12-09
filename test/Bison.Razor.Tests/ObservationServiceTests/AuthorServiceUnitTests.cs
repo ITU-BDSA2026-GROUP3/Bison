@@ -97,6 +97,36 @@ public class AuthorServiceUnitTests : IDisposable
         var author1 = new AuthorDto() { Id = "1", Name = "Villads", Email = "Villads@mail.com" };
         var author2 = new AuthorDto() { Id = "2", Name = "Jollads", Email = "Jollads@mail.com" };
         var author3 = new AuthorDto() { Id = "3", Name = "Jonas", Email = "Jonas@mail.com" };
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author1, author2, author3 });
+
+
+        var obs1 = new ObservationDto() { Id = 1, AuthorId = "1", AuthorName = "Villads", Text = "I saw this thing at my home address at..." };
+        var obs2 = new ObservationDto() { Id = 2, AuthorId = "1", AuthorName = "Villads", Text = "I saw a blurred shape" };
+        var obs3 = new ObservationDto() { Id = 3, AuthorId = "2", AuthorName = "Jollads", Text = "My name is Jollads king of kings look on my works ye Mighty and despair!" };
+        await _postRepository.CreateObservations(new List<ObservationDto> { obs1, obs2, obs3 });
+
+        var comment1 = new CommentDto() { obsId = 2, AuthorId = "3", AuthorName = "Jonas", Text = "Get better glasses" };
+        var comment2 = new CommentDto() { obsId = 3, AuthorId = "1", AuthorName = "Villads", Text = "I would, but i can't see" };
+        await _postRepository.CreateComments(new List<CommentDto> {comment1, comment2});
+
+
+        //act
+        await service.ForgetUser(author1.Id, false);
+
+        //assert
+        List<AuthorDto> list = await _authorRepository.SearchAuthors(author1.Name);
+        Assert.Empty(list);
+        Assert.Single(await _postRepository.ReadAllObservations());
+        Assert.Empty(await _postRepository.ReadCommentsFromObs(3));
+    }
+
+    [Fact]
+    public async void ForgetUser_keep_posts()
+    {
+        //arrange
+        var author1 = new AuthorDto() { Id = "1", Name = "Villads", Email = "Villads@mail.com" };
+        var author2 = new AuthorDto() { Id = "2", Name = "Jollads", Email = "Jollads@mail.com" };
+        var author3 = new AuthorDto() { Id = "3", Name = "Jonas", Email = "Jonas@mail.com" };
         await _authorRepository.CreateAuthors(new List<AuthorDto> {author1,author2,author3});
 
 
@@ -107,6 +137,7 @@ public class AuthorServiceUnitTests : IDisposable
 
         var comment1 = new CommentDto() { obsId = 2, AuthorId = "3", AuthorName = "Jonas", Text = "Get better glasses" };
         var comment2 = new CommentDto() { obsId = 3, AuthorId = "1", AuthorName = "Villads", Text = "I would, but i can't see" };
+        await _postRepository.CreateComments(new List<CommentDto> { comment1, comment2 });
 
         //act
         await service.ForgetUser(author1.Id, true);
@@ -114,6 +145,9 @@ public class AuthorServiceUnitTests : IDisposable
         //assert
         List<AuthorDto> list = await _authorRepository.SearchAuthors(author1.Name);
         Assert.Empty(list);
+        var observations = await _postRepository.ReadAllObservations();
+        Assert.Equal(3, observations.Count);
+        Assert.Single(await _postRepository.ReadCommentsFromObs(2));
     }
 
 
@@ -169,7 +203,8 @@ public class AuthorServiceUnitTests : IDisposable
         }   
         public Task HandleForgottenUserPosts(string authorID, bool keepPosts)
         {
-            foreach (var observation in Observations)
+            var userObservations = Observations.Where(o => o.AuthorId == authorID).ToArray();
+            foreach (var observation in userObservations)
             {
                 if (keepPosts)
                 {
@@ -181,7 +216,8 @@ public class AuthorServiceUnitTests : IDisposable
                     Observations.Remove(observation);
                 }
             }
-            foreach (var comment in Comments)
+            var userComments = Comments.Where(com => com.AuthorId == authorID).ToArray();
+            foreach (var comment in userComments)
             {
                 if (keepPosts)
                 {
@@ -193,7 +229,8 @@ public class AuthorServiceUnitTests : IDisposable
                     Comments.Remove(comment);
                 }
             }
-            foreach (var proposal in Proposals)
+            var userProposals = Proposals.Where(prop => prop.AuthorId == authorID).ToArray();
+            foreach (var proposal in userProposals)
             {
                 if (keepPosts)
                 {
