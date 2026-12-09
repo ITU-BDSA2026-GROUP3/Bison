@@ -1,10 +1,5 @@
-using Bison.Core.domain_model;
 using Bison.infrastructure.DTOs;
 using Bison.infrastructure.Repositories;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Xunit;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace Bison.Razor.Tests;
 
@@ -94,60 +89,67 @@ public class AuthorServiceUnitTests : IDisposable
     public async void ForgetUser()
     {
         //arrange
-        var author1 = new AuthorDto() { Id = "1", Name = "Villads", Email = "Villads@mail.com" };
-        var author2 = new AuthorDto() { Id = "2", Name = "Jollads", Email = "Jollads@mail.com" };
-        var author3 = new AuthorDto() { Id = "3", Name = "Jonas", Email = "Jonas@mail.com" };
+        var author1 = new AuthorDto() { Id = "Author-1", Name = "Villads", Email = "Villads@mail.com" };
+        var author2 = new AuthorDto() { Id = "Author-2", Name = "Jollads", Email = "Jollads@mail.com" };
+        var author3 = new AuthorDto() { Id = "Author-3", Name = "Jonas", Email = "Jonas@mail.com" };
         await _authorRepository.CreateAuthors(new List<AuthorDto> { author1, author2, author3 });
 
 
-        var obs1 = new ObservationDto() { Id = 1, AuthorId = "1", AuthorName = "Villads", Text = "I saw this thing at my home address at..." };
-        var obs2 = new ObservationDto() { Id = 2, AuthorId = "1", AuthorName = "Villads", Text = "I saw a blurred shape" };
-        var obs3 = new ObservationDto() { Id = 3, AuthorId = "2", AuthorName = "Jollads", Text = "My name is Jollads king of kings look on my works ye Mighty and despair!" };
+        var obs1 = new ObservationDto() { Id = 1, AuthorId = "Author-1", AuthorName = "Villads", Text = "I saw this thing at my home address at..." };
+        var obs2 = new ObservationDto() { Id = 2, AuthorId = "Author-1", AuthorName = "Villads", Text = "I saw a blurred shape" };
+        var obs3 = new ObservationDto() { Id = 3, AuthorId = "Author-2", AuthorName = "Jollads", Text = "My name is Jollads king of kings look on my works ye Mighty and despair!" };
         await _postRepository.CreateObservations(new List<ObservationDto> { obs1, obs2, obs3 });
 
-        var comment1 = new CommentDto() { obsId = 2, AuthorId = "3", AuthorName = "Jonas", Text = "Get better glasses" };
-        var comment2 = new CommentDto() { obsId = 3, AuthorId = "1", AuthorName = "Villads", Text = "I would, but i can't see" };
-        await _postRepository.CreateComments(new List<CommentDto> {comment1, comment2});
+        var comment1 = new CommentDto() { obsId = 2, AuthorId = "Author-3", AuthorName = "Jonas", Text = "Get better glasses" };
+        var comment2 = new CommentDto() { obsId = 3, AuthorId = "Author-1", AuthorName = "Villads", Text = "I would, but i can't see" };
+        await _postRepository.CreateComments(new List<CommentDto> { comment1, comment2 });
 
+        var proposal = new ProposalDto() { obsId = 3, AuthorId = "Author-1", AuthorName = "Villads", Text = "Looks like a Test, not a king", TaxonId = 1, TaxonName = "Test Taxon" };
+        await _postRepository.CreateProposals(new List<ProposalDto> { proposal });
 
         //act
         await service.ForgetUser(author1.Id, false);
 
         //assert
-        List<AuthorDto> list = await _authorRepository.SearchAuthors(author1.Name);
+        List<AuthorDto> list = await service.GetAuthorsFromSearch(author1.Name);
         Assert.Empty(list);
         Assert.Single(await _postRepository.ReadAllObservations());
         Assert.Empty(await _postRepository.ReadCommentsFromObs(3));
+        Assert.Empty(await _postRepository.ReadProposalsFromObs(3));
     }
 
     [Fact]
     public async void ForgetUser_keep_posts()
     {
         //arrange
-        var author1 = new AuthorDto() { Id = "1", Name = "Villads", Email = "Villads@mail.com" };
-        var author2 = new AuthorDto() { Id = "2", Name = "Jollads", Email = "Jollads@mail.com" };
-        var author3 = new AuthorDto() { Id = "3", Name = "Jonas", Email = "Jonas@mail.com" };
+        var author1 = new AuthorDto() { Id = "Author-1", Name = "Villads", Email = "Villads@mail.com" };
+        var author2 = new AuthorDto() { Id = "Author-2", Name = "Jollads", Email = "Jollads@mail.com" };
+        var author3 = new AuthorDto() { Id = "Author-3", Name = "Jonas", Email = "Jonas@mail.com" };
         await _authorRepository.CreateAuthors(new List<AuthorDto> {author1,author2,author3});
 
 
-        var obs1 = new ObservationDto() { Id = 1, AuthorId = "1", AuthorName = "Villads", Text = "I saw this thing at my home address at..." };
-        var obs2 = new ObservationDto() { Id = 2, AuthorId = "1", AuthorName = "Villads", Text = "I saw a blurred shape"};
-        var obs3 = new ObservationDto() { Id = 3, AuthorId = "2", AuthorName = "Jollads", Text = "My name is Jollads king of kings look on my works ye Mighty and despair!" };
+        var obs1 = new ObservationDto() { Id = 1, AuthorId = "Author-1", AuthorName = "Villads", Text = "I saw this thing at my home address at..." };
+        var obs2 = new ObservationDto() { Id = 2, AuthorId = "Author-1", AuthorName = "Villads", Text = "I saw a blurred shape"};
+        var obs3 = new ObservationDto() { Id = 3, AuthorId = "Author-2", AuthorName = "Jollads", Text = "My name is Jollads king of kings look on my works ye Mighty and despair!" };
         await _postRepository.CreateObservations(new List<ObservationDto> { obs1, obs2, obs3 });
 
-        var comment1 = new CommentDto() { obsId = 2, AuthorId = "3", AuthorName = "Jonas", Text = "Get better glasses" };
-        var comment2 = new CommentDto() { obsId = 3, AuthorId = "1", AuthorName = "Villads", Text = "I would, but i can't see" };
+        var comment1 = new CommentDto() { obsId = 2, AuthorId = "Author-3", AuthorName = "Jonas", Text = "Get better glasses" };
+        var comment2 = new CommentDto() { obsId = 3, AuthorId = "Author-1", AuthorName = "Villads", Text = "I would, but i can't see" };
         await _postRepository.CreateComments(new List<CommentDto> { comment1, comment2 });
+
+        var proposal = new ProposalDto() { obsId = 3, AuthorId = "Author-1", AuthorName = "Villads", Text = "Looks like a Test, not a king", TaxonId = 1, TaxonName = "Test Taxon" };
+        await _postRepository.CreateProposals(new List<ProposalDto> { proposal });
 
         //act
         await service.ForgetUser(author1.Id, true);
 
         //assert
-        List<AuthorDto> list = await _authorRepository.SearchAuthors(author1.Name);
+        List<AuthorDto> list = await service.GetAuthorsFromSearch(author1.Name);
         Assert.Empty(list);
         var observations = await _postRepository.ReadAllObservations();
         Assert.Equal(3, observations.Count);
         Assert.Single(await _postRepository.ReadCommentsFromObs(2));
+        Assert.Single(await _postRepository.ReadProposalsFromObs(3));
     }
 
 

@@ -35,42 +35,163 @@ public class AuthornServiceIntegrationTests : IDisposable
         service = new AuthorService(_postRepository, _authorRepository);
     }
 
-
-    
-    private void CompareObservations(Observation obs1, ObservationDto obs2)
+    [Fact]
+    public async Task GetAuthorFromId()
     {
-        Assert.NotNull(obs1);
-        Assert.NotNull(obs2);
+        //arrange
+        var author1 = new Author() {Id = "Author-1",UserName = "Villads", Email = "Villads@mail.com" };
+        var author2 = new Author() {Id = "Author-2", UserName = "Jollads", Email = "Jollads@mail.com" };
+        var author3 = new Author() {Id = "Author-3", UserName = "Jonas", Email = "Jonas@mail.com" };
+        var author4 = new Author() {Id = "Author-4", UserName = "Jonass", Email = "Jonass@mail.com" }; // evil Jonas
+        bc.AddRange(author1, author2, author3, author4);
+        bc.SaveChanges();
 
-        Assert.Equal(obs1.Id, obs2.Id);
-        Assert.Equal(obs1.Author.UserName, obs2.AuthorName);
-        Assert.Equal(obs1.Text, obs2.Text);
-        Assert.Equal(obs1.TimeStamp.ToString("MM/dd/yy H:mm:ss"), obs2.Timestamp);
-        Assert.Equal(obs1.Taxon.Name, obs2.TaxonName);
+        //act
+        AuthorDto result = await service.GetAuthor(author1.Id);
+
+        //assert
+        CompareAuthorToDTO(result, author1);
     }
 
-    private void CompareComments(Comment com1, CommentDto com2)
+    [Fact]
+    public async Task GetAuthorFromInvalidId()
     {
-        Assert.NotNull(com1);
-        Assert.NotNull(com2);
+        var author1 = new Author() { Id = "Author-1", UserName = "Villads", Email = "Villads@mail.com" };
+        var author2 = new Author() { Id = "Author-2", UserName = "Jollads", Email = "Jollads@mail.com" };
+        var author3 = new Author() { Id = "Author-3", UserName = "Jonas", Email = "Jonas@mail.com" };
+        var author4 = new Author() { Id = "Author-4", UserName = "Jonass", Email = "Jonass@mail.com" }; // evil Jonas
+        bc.AddRange(author1, author2, author3, author4);
+        bc.SaveChanges();
 
-        Assert.Equal(com1.Text, com2.Text);
-        Assert.Equal(com1.Author.UserName, com2.AuthorName);
-        Assert.Equal(com1.TimeStamp.ToString("MM/dd/yy H:mm:ss"), com2.Timestamp);
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.GetAuthor("Author-999999"));
     }
 
-    private void CompareProposals(Proposal prop1, ProposalDto prop2)
+    [Fact]
+    public async void GetAuthorsFromSearch()
     {
-        Assert.NotNull(prop1);
-        Assert.NotNull(prop2);
+        //arrange
+        var author1 = new Author() { Id = "Author-1", UserName = "Villads", Email = "Villads@mail.com" };
+        var author2 = new Author() { Id = "Author-2", UserName = "Jollads", Email = "Jollads@mail.com" };
+        var author3 = new Author() { Id = "Author-3", UserName = "Jonas", Email = "Jonas@mail.com" };
+        var author4 = new Author() { Id = "Author-4", UserName = "Jonass", Email = "Jonass@mail.com" }; // evil Jonas
+        bc.AddRange(author1, author2, author3, author4);
+        bc.SaveChanges();
 
-        Assert.Equal(prop1.Observation.Id, prop2.Id);
-        Assert.Equal(prop1.Taxon.Name, prop2.TaxonName);
-        Assert.Equal(prop1.Text, prop2.Text);
-        Assert.Equal(prop1.Author.UserName, prop2.AuthorName);
-        Assert.Equal(prop1.TimeStamp.ToString("MM/dd/yy H:mm:ss"), prop2.Timestamp);
+        //act
+        List<AuthorDto> result = await service.GetAuthorsFromSearch(author1.UserName);
+
+        //assert
+        AuthorDto onlyDto= Assert.Single(result);
+        CompareAuthorToDTO(onlyDto, author1);
     }
 
+    [Fact]
+    public async void GetMultipleFromSearch()
+    {
+        //arrange
+        var author1 = new Author() { Id = "Author-1", UserName = "Villads", Email = "Villads@mail.com" };
+        var author2 = new Author() { Id = "Author-2", UserName = "Jollads", Email = "Jollads@mail.com" };
+        var author3 = new Author() { Id = "Author-3", UserName = "Jonas", Email = "Jonas@mail.com" };
+        var author4 = new Author() { Id = "Author-4", UserName = "Jonass", Email = "Jonass@mail.com" }; // evil Jonas
+        bc.AddRange(author1, author2, author3, author4);
+        bc.SaveChanges();
+
+        //act
+        List<AuthorDto> result = await service.GetAuthorsFromSearch("Jonas");
+
+        //assert
+        Assert.Equal(2, result.Count);
+        Assert.Single(result.Where(author => author.Id == author3.Id));
+        Assert.Single(result.Where(author => author.Id == author4.Id));
+    }
+
+    [Fact]
+    public async void ForgetUser()
+    {
+        //arrange
+        var author1 = new Author() { Id = "Author-1", UserName = "Villads", Email = "Villads@mail.com" };
+        var author2 = new Author() { Id = "Author-2", UserName = "Jollads", Email = "Jollads@mail.com" };
+        var author3 = new Author() { Id = "Author-3", UserName = "Jonas", Email = "Jonas@mail.com" };
+
+        Taxon taxon = new Taxon { Name = "Test Taxon" };
+
+        var obs1 = new Observation() { Id = 1, Author = author1, Taxon = taxon, Text = "I saw this thing at my home address at...", TimeStamp = DateTime.Now };
+        var obs2 = new Observation() { Id = 2, Author = author1, Taxon = taxon, Text = "I saw a blurred shape", TimeStamp = DateTime.Now };
+        var obs3 = new Observation() { Id = 3, Author = author2, Taxon = taxon, Text = "My name is Jollads king of kings look on my works ye Mighty and despair!", TimeStamp = DateTime.Now };
+
+        var comment1 = new Comment() {Id = 4, Observation = obs2, Author = author3, Text = "Get better glasses", TimeStamp = DateTime.Now };
+        var comment2 = new Comment() {Id = 5, Observation = obs3, Author = author1, Text = "I would, but i can't see", TimeStamp = DateTime.Now };
+
+        var proposal = new Proposal() { Id = 6, Observation = obs3, Author = author1, Text = "Looks like a Test, not a king", Taxon = taxon, TimeStamp = DateTime.Now };
+
+        bc.AddRange(author1, author2, author3, taxon, obs1, obs2, obs3, comment1, comment2, proposal);
+        bc.SaveChanges();
+
+
+        //act
+        await service.ForgetUser(author1.Id, false);
+
+        //assert
+        Assert.True(author1.IsDeleted);
+        Assert.Equal("deleted-Author-1", author1.UserName);
+        Assert.Null(author1.Email);
+        Assert.Null(author1.PhoneNumber);
+
+        Assert.Empty(bc.Observations.Where(ob => ob.Author == author1));
+        Assert.Empty(bc.Comments.Where(com => com.Author == author1));
+        Assert.Empty(bc.Proposals.Where(prop => prop.Author == author1));
+    }
+
+
+    [Fact]
+    public async void ForgetUser_keep_posts()
+    {
+        //arrange
+        var author1 = new Author() { Id = "Author-1", UserName = "Villads", Email = "Villads@mail.com" };
+        var author2 = new Author() { Id = "Author-2", UserName = "Jollads", Email = "Jollads@mail.com" };
+        var author3 = new Author() { Id = "Author-3", UserName = "Jonas", Email = "Jonas@mail.com" };
+
+        Taxon taxon = new Taxon { Name = "Test Taxon" };
+
+        var obs1 = new Observation() { Id = 1, Author = author1, Taxon = taxon, Text = "I saw this thing at my home address at...", TimeStamp = DateTime.Now };
+        var obs2 = new Observation() { Id = 2, Author = author1, Taxon = taxon, Text = "I saw a blurred shape", TimeStamp = DateTime.Now };
+        var obs3 = new Observation() { Id = 3, Author = author2, Taxon = taxon, Text = "My name is Jollads king of kings look on my works ye Mighty and despair!", TimeStamp = DateTime.Now };
+
+        var comment1 = new Comment() { Id = 4, Observation = obs2, Author = author3, Text = "Get better glasses", TimeStamp = DateTime.Now };
+        var comment2 = new Comment() { Id = 5, Observation = obs3, Author = author1, Text = "I would, but i can't see", TimeStamp = DateTime.Now };
+
+        var proposal = new Proposal() { Id = 6, Observation = obs3, Author = author1, Text = "Looks like a Test, not a king", Taxon = taxon, TimeStamp = DateTime.Now };
+
+        bc.AddRange(author1, author2, author3, taxon, obs1, obs2, obs3, comment1, comment2, proposal);
+        bc.SaveChanges();
+
+        //act
+        await service.ForgetUser(author1.Id, true);
+
+        //assert
+        Assert.True(author1.IsDeleted);
+        Assert.Equal("deleted-Author-1", author1.UserName);
+        Assert.Null(author1.Email);
+        Assert.Null(author1.PhoneNumber);
+
+        Assert.Empty(bc.Observations.Where(ob => ob.Author == author1));
+        Assert.Empty(bc.Comments.Where(com => com.Author == author1));
+        Assert.Empty(bc.Proposals.Where(prop => prop.Author == author1));
+
+        Assert.Empty(bc.Observations.Where(ob => ob.IsDeleted));
+        Assert.Empty(bc.Comments.Where(com => com.IsDeleted));
+        Assert.Empty(bc.Proposals.Where(prop => prop.IsDeleted));
+    }
+
+    private void CompareAuthorToDTO(AuthorDto authorDto, Author author)
+    {
+        Assert.NotNull(authorDto);
+        Assert.NotNull(author);
+
+        Assert.Equal(authorDto.Name, author.UserName);
+        Assert.Equal(authorDto.Email, author.Email);
+    }
     public void Dispose()
     {
         bc.Dispose();

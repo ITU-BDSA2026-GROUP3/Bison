@@ -1,8 +1,5 @@
-using Bison.Core.domain_model;
 using Bison.infrastructure.DTOs;
 using Bison.infrastructure.Repositories;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 

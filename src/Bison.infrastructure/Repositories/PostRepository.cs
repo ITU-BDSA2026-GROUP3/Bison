@@ -94,11 +94,8 @@ namespace Bison.infrastructure.Repositories
 
             foreach (var observation in observations)
             {
-                if (keepPosts)
-                {
-                    observation.Author = null;
-                }
-                else
+                observation.Author = null;
+                if (keepPosts == false)
                 {
                     observation.IsDeleted = true;
                 }
@@ -111,11 +108,8 @@ namespace Bison.infrastructure.Repositories
 
             foreach (var comment in comments)
             {
-                if (keepPosts)
-                {
-                    comment.Author = null;
-                }
-                else
+                comment.Author = null;
+                if (keepPosts == false)
                 {
                     comment.IsDeleted = true;
                 }
@@ -129,16 +123,13 @@ namespace Bison.infrastructure.Repositories
 
             foreach (var proposal in proposals)
             {
-                if (keepPosts)
-                {
-                    proposal.Author = null;
-                }
-                else
+                proposal.Author = null;
+                if (keepPosts == false)
                 {
                     proposal.IsDeleted = true;
                 }
             }
-            await _bisonContext.SaveChangesAsync();
+            _bisonContext.SaveChanges();
         }
 
         // Please be aware that if the DTO AuthorName or TaxonName does not exist, they will be saved as null
@@ -219,7 +210,7 @@ namespace Bison.infrastructure.Repositories
                 var queryResult = await _bisonContext.Comments.AddAsync(comment); // does not write to the database!
                 ids.Add(queryResult.Entity.Id);
             }
-            await _bisonContext.SaveChangesAsync(); // persist the changes in the database
+            _bisonContext.SaveChanges(); // persist the changes in the database
             return ids;
         }
 
