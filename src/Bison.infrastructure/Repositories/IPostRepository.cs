@@ -15,7 +15,7 @@ namespace Bison.infrastructure.Repositories
         public Task<List<ObservationDto>> ReadObservations(string authorID);
         public Task<List<ObservationDto>> ReadObservationsFromTaxon(int taxonID);
         public Task<List<ObservationDto>> ReadAllObservations();
-        public Task HandleForgottenUserObservations(string authorID, bool keepObservations);
+        public Task HandleForgottenUserPosts(string authorID, bool keepPosts);
         public Task<List<int>> CreateComments(List<CommentDto> comments);
         public Task<List<CommentDto>> ReadCommentsFromObs(int obsID);
         public Task<List<CommentDto>> ReadCommentsFromAuthor(string authorId);

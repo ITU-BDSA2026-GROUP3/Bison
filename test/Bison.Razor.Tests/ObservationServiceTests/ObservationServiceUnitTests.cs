@@ -422,7 +422,7 @@ public class ObservationServiceUnitTests : IDisposable
         {
             return Task.FromResult(Observations);
         }   
-        public Task HandleForgottenUserObservations(string authorID, bool keepObservations)
+        public Task HandleForgottenUserPosts(string authorID, bool keepPosts)
         {
             throw new NotImplementedException();
         }

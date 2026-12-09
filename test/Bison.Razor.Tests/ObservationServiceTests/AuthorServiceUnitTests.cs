@@ -1,3 +1,4 @@
+using Bison.Core.domain_model;
 using Bison.infrastructure.DTOs;
 using Bison.infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
@@ -166,19 +167,45 @@ public class AuthorServiceUnitTests : IDisposable
         {
             return Task.FromResult(Observations);
         }   
-        public Task HandleForgottenUserObservations(string authorID, bool keepObservations)
+        public Task HandleForgottenUserPosts(string authorID, bool keepPosts)
         {
             foreach (var observation in Observations)
             {
-                if (keepObservations)
+                if (keepPosts)
                 {
                     observation.AuthorName = null;
+                    observation.AuthorId = null;
                 }
                 else
                 {
                     Observations.Remove(observation);
                 }
-            };
+            }
+            foreach (var comment in Comments)
+            {
+                if (keepPosts)
+                {
+                    comment.AuthorName = null;
+                    comment.AuthorId = null;
+                }
+                else
+                {
+                    Comments.Remove(comment);
+                }
+            }
+            foreach (var proposal in Proposals)
+            {
+                if (keepPosts)
+                {
+                    proposal.AuthorName = null;
+                    proposal.AuthorId = null;
+                }
+                else
+                {
+                    Proposals.Remove(proposal);
+                }
+            }
+
             return Task.CompletedTask;
         }
 

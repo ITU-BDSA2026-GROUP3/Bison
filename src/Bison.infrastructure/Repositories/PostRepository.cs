@@ -84,7 +84,7 @@ namespace Bison.infrastructure.Repositories
             return observations;
         }
 
-        public async Task HandleForgottenUserObservations(string authorID, bool keepObservations)
+        public async Task HandleForgottenUserPosts(string authorID, bool keepPosts)
         {
             var observations = await _bisonContext.Observations
                 .Where(observation =>
@@ -94,7 +94,7 @@ namespace Bison.infrastructure.Repositories
 
             foreach (var observation in observations)
             {
-                if (keepObservations)
+                if (keepPosts)
                 {
                     observation.Author = null;
                 }
@@ -103,9 +103,44 @@ namespace Bison.infrastructure.Repositories
                     observation.IsDeleted = true;
                 }
             }
+            var comments = await _bisonContext.Comments
+                .Where(comment =>
+                    comment.Author != null &&
+                    comment.Author.Id == authorID)
+                .ToListAsync();
 
+            foreach (var comment in comments)
+            {
+                if (keepPosts)
+                {
+                    comment.Author = null;
+                }
+                else
+                {
+                    comment.IsDeleted = true;
+                }
+            }
+
+            var proposals = await _bisonContext.Proposals
+                .Where(proposal =>
+                    proposal.Author != null &&
+                    proposal.Author.Id == authorID)
+                .ToListAsync();
+
+            foreach (var proposal in proposals)
+            {
+                if (keepPosts)
+                {
+                    proposal.Author = null;
+                }
+                else
+                {
+                    proposal.IsDeleted = true;
+                }
+            }
             await _bisonContext.SaveChangesAsync();
         }
+
         // Please be aware that if the DTO AuthorName or TaxonName does not exist, they will be saved as null
         public async Task<List<int>> CreateObservations(List<ObservationDto> observations)
         {
