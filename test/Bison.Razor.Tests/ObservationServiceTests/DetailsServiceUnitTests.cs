@@ -23,7 +23,7 @@ public class DetailsServiceUnitTests : IDisposable
     }
 
     [Fact]
-    public async Task CreateComment() //these feel like dumb tests
+    public async Task CreateComment()
     {
         //Arrange
         var obs = new ObservationDto { AuthorId = "1", AuthorName = "test", Id = 10 };
@@ -114,19 +114,46 @@ public class DetailsServiceUnitTests : IDisposable
     public async Task GetMultipleCommentsOnObservation()
     {
         //Arrange
-        Author author1 = new Author{UserName = "Emil"};
-        Author author2 = new Author{UserName = "Jonas"};
-        Taxon taxon = new Taxon{Name = "Real Animal"};
-        ObservationDto obs1 = new ObservationDto{Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Prøv at se den her abe jeg lige så", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-        CommentDto com1 = new CommentDto{AuthorName = "Jonas", obsId = 0, Text = "L abe + jeg framemogger dig + aben ligner dig + downvoter alle dine posts + sletter din account"};
-        CommentDto com2 = new CommentDto { AuthorName = "Jonas", obsId = 0, Text = "+ goofy" };
-        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "Ødelagde lige ham her gutten i hans kommentarfelt", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ObservationDto obs1 = new ObservationDto{Id = 0, AuthorId = "Author-1", AuthorName = "Emil", TaxonName = "Real Animal", Text = "Prøv at se den her abe jeg lige så", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        CommentDto com1 = new CommentDto{AuthorId = "Author-2",AuthorName = "Jonas", obsId = 0, Text = "L abe + jeg framemogger dig + aben ligner dig + downvoter alle dine posts + sletter din account"};
+        CommentDto com2 = new CommentDto { AuthorId = "Author-2", AuthorName = "Jonas", obsId = 0, Text = "+ goofy" };
+        CommentDto com3 = new CommentDto { AuthorId = "Author-3", AuthorName = "Ballon", obsId = 0, Text = "oh no..." };
+        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorId = "Author-2", AuthorName = "Jonas", TaxonName = "Real Animal", Text = "Ødelagde lige ham her gutten i hans kommentarfelt", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
 
         await _postRepository.CreateObservations([obs1, obs2]);
-        await _postRepository.CreateComments([com1, com2]);
+        await _postRepository.CreateComments([com1, com2, com3]);
 
         //Act
         var records = await service.GetComments(obs1.Id);
+
+        //Assert
+        Assert.NotEmpty(records);
+        Assert.Equal(3, records.Count);
+
+        var record1 = Assert.Single(records.Where(o => o.Text == com1.Text));
+        var record2 = Assert.Single(records.Where(o => o.Text == com2.Text));
+        var record3 = Assert.Single(records.Where(o => o.Text == com3.Text));
+
+        CompareComments(com1, record1);
+        CompareComments(com2, record2);
+        CompareComments(com3, record3);
+    }
+
+    [Fact]
+    public async Task GetCommentsFromAuthor()
+    {
+        //Arrange
+        ObservationDto obs1 = new ObservationDto { Id = 0, AuthorId = "Author-1", AuthorName = "Emil", TaxonName = "Real Animal", Text = "Prøv at se den her abe jeg lige så", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        CommentDto com1 = new CommentDto { AuthorId = "Author-2", AuthorName = "Jonas", obsId = 0, Text = "L abe + jeg framemogger dig + aben ligner dig + downvoter alle dine posts + sletter din account" };
+        CommentDto com2 = new CommentDto { AuthorId = "Author-2", AuthorName = "Jonas", obsId = 0, Text = "+ goofy" };
+        CommentDto com3 = new CommentDto { AuthorId = "Author-3", AuthorName = "Ballon", obsId = 0, Text = "oh no..." };
+        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorId = "Author-2", AuthorName = "Jonas", TaxonName = "Real Animal", Text = "Ødelagde lige ham her gutten i hans kommentarfelt", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+
+        await _postRepository.CreateObservations([obs1, obs2]);
+        await _postRepository.CreateComments([com1, com2, com3]);
+
+        //Act
+        var records = await service.GetCommentsFromAuthor("Author-2");
 
         //Assert
         Assert.NotEmpty(records);
@@ -137,6 +164,26 @@ public class DetailsServiceUnitTests : IDisposable
 
         CompareComments(com1, record1);
         CompareComments(com2, record2);
+    }
+
+    [Fact]
+    public async Task GetCommentsFromNonExistingAuthor()
+    {
+        //Arrange
+        ObservationDto obs1 = new ObservationDto { Id = 0, AuthorId = "Author-1", AuthorName = "Emil", TaxonName = "Real Animal", Text = "Prøv at se den her abe jeg lige så", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        CommentDto com1 = new CommentDto { AuthorId = "Author-2", AuthorName = "Jonas", obsId = 0, Text = "L abe + jeg framemogger dig + aben ligner dig + downvoter alle dine posts + sletter din account" };
+        CommentDto com2 = new CommentDto { AuthorId = "Author-2", AuthorName = "Jonas", obsId = 0, Text = "+ goofy" };
+        CommentDto com3 = new CommentDto { AuthorId = "Author-3", AuthorName = "Ballon", obsId = 0, Text = "oh no..." };
+        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorId = "Author-2", AuthorName = "Jonas", TaxonName = "Real Animal", Text = "Ødelagde lige ham her gutten i hans kommentarfelt", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+
+        await _postRepository.CreateObservations([obs1, obs2]);
+        await _postRepository.CreateComments([com1, com2, com3]);
+
+        //Act
+        var records = await service.GetCommentsFromAuthor("HJOLK!");
+
+        //Assert
+        Assert.Empty(records);
     }
 
     [Fact]
@@ -216,7 +263,7 @@ public class DetailsServiceUnitTests : IDisposable
         //Arrange
         ObservationDto obs1 = new ObservationDto{Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Sej and der var ægte", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
         ObservationDto obs2 = new ObservationDto{Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "sikke en sjov tur på papmuseet", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-        ProposalDto prop = new ProposalDto{Id = 0, AuthorName = "Jonas", obsId = 0, TaxonName = "Fake Animal", Text = "den var lavet af pap. er du blind? eller bare dum?", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop = new ProposalDto{Id = 2, AuthorName = "Jonas", obsId = 0, TaxonName = "Fake Animal", Text = "den var lavet af pap. er du blind? eller bare dum?", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
 
         await _postRepository.CreateObservations([obs1, obs2]);
         await _postRepository.CreateProposals([prop]);
@@ -247,10 +294,11 @@ public class DetailsServiceUnitTests : IDisposable
     public async Task GetMultipleProposalsOnObservation()
     {
         //Arrange
-        ObservationDto obs1 = new ObservationDto { Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Sej and der var ægte", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "sikke en sjov tur på papmuseet", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-        ProposalDto prop1 = new ProposalDto { Id = 0, AuthorName = "Jonas", obsId = 0, TaxonName = "Fake Animal", Text = "den var lavet af pap. er du blind? eller bare dum?", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-        ProposalDto prop2 = new ProposalDto{Id = 1, AuthorName = "Emil", obsId = 0, TaxonName = "Fake Animal", Text = "den er meget flot, men det er altså ikke en rigtig and", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ObservationDto obs1 = new ObservationDto { Id = 0, AuthorName = "Emil", AuthorId = "Author-1", TaxonName = "Real Animal", Text = "Sej and der var ægte", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorName = "Jonas", AuthorId = "Author-2", TaxonName = "Real Animal", Text = "sikke en sjov tur på papmuseet", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop1 = new ProposalDto { Id = 3, AuthorName = "Jonas", AuthorId = "Author-2", obsId = 0, TaxonName = "Fake Animal", Text = "den var lavet af pap. er du blind? eller bare dum?", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop2 = new ProposalDto{Id = 4, AuthorName = "Villads", AuthorId = "Author-3", obsId = 0, TaxonName = "Fake Animal", Text = "den er meget flot, men det er altså ikke en rigtig and", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop3 = new ProposalDto { Id = 5, AuthorName = "Villads", AuthorId = "Author-3", obsId = 1, TaxonName = "Fake Animal", Text = "den er falsk", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
 
         await _postRepository.CreateObservations([obs1, obs2]);
         await _postRepository.CreateProposals([prop1, prop2]);
@@ -268,7 +316,53 @@ public class DetailsServiceUnitTests : IDisposable
         CompareProposals(prop1, record1);
         CompareProposals(prop2, record2);
     }
- 
+
+    [Fact]
+    public async Task GetProposalsFromAuthor()
+    {
+        //Arrange
+        ObservationDto obs1 = new ObservationDto { Id = 0, AuthorName = "Emil", AuthorId = "Author-1", TaxonName = "Real Animal", Text = "Sej and der var ægte", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorName = "Jonas", AuthorId = "Author-2", TaxonName = "Real Animal", Text = "sikke en sjov tur på papmuseet", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop1 = new ProposalDto { Id = 3, AuthorName = "Jonas", AuthorId = "Author-2", obsId = 0, TaxonName = "Fake Animal", Text = "den var lavet af pap. er du blind? eller bare dum?", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop2 = new ProposalDto { Id = 4, AuthorName = "Villads", AuthorId = "Author-3", obsId = 0, TaxonName = "Fake Animal", Text = "den er meget flot, men det er altså ikke en rigtig and", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop3 = new ProposalDto { Id = 5, AuthorName = "Villads", AuthorId = "Author-3", obsId = 1, TaxonName = "Fake Animal", Text = "den er falsk", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+
+        await _postRepository.CreateObservations([obs1, obs2]);
+        await _postRepository.CreateProposals([prop1, prop2,prop3]);
+
+        //Act
+        var records = await service.GetProposalsFromAuthor("Author-3");
+
+        //Assert
+        Assert.NotEmpty(records);
+        Assert.Equal(2, records.Count);
+
+        var record1 = Assert.Single(records.Where(o => o.Text == prop2.Text));
+        var record2 = Assert.Single(records.Where(o => o.Text == prop3.Text));
+
+        CompareProposals(prop2, record1);
+        CompareProposals(prop3, record2);
+    }
+
+    [Fact]
+    public async Task GetProposalsFromNonExistingAuthor()
+    {
+        //Arrange
+        ObservationDto obs1 = new ObservationDto { Id = 0, AuthorName = "Emil", AuthorId = "Author-1", TaxonName = "Real Animal", Text = "Sej and der var ægte", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorName = "Jonas", AuthorId = "Author-2", TaxonName = "Real Animal", Text = "sikke en sjov tur på papmuseet", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop1 = new ProposalDto { Id = 3, AuthorName = "Jonas", AuthorId = "Author-2", obsId = 0, TaxonName = "Fake Animal", Text = "den var lavet af pap. er du blind? eller bare dum?", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop2 = new ProposalDto { Id = 4, AuthorName = "Villads", AuthorId = "Author-3", obsId = 0, TaxonName = "Fake Animal", Text = "den er meget flot, men det er altså ikke en rigtig and", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+        ProposalDto prop3 = new ProposalDto { Id = 5, AuthorName = "Villads", AuthorId = "Author-3", obsId = 1, TaxonName = "Fake Animal", Text = "den er falsk", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
+
+        await _postRepository.CreateObservations([obs1, obs2]);
+        await _postRepository.CreateProposals([prop1, prop2, prop3]);
+
+        //Act
+        var records = await service.GetProposalsFromAuthor("TRUGEL");
+
+        //Assert
+        Assert.Empty(records);
+    }
 
     private void CompareComments(CommentDto com1, CommentDto com2)
     {

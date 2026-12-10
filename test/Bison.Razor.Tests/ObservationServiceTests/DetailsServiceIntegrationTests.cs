@@ -1,9 +1,11 @@
-using System.Data.Common;
 using Bison.Core.domain_model;
 using Bison.infrastructure.DTOs;
 using Bison.infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using System.Collections.Generic;
+using System.Data.Common;
+using Xunit;
 
 namespace Bison.Razor.Tests;
 
@@ -34,7 +36,6 @@ public class DetailsServiceIntegrationTests : IDisposable
         service = new DetailsService(_postRepository);
     }
 
-
     [Fact]
     public async Task GetComments()
     {
@@ -64,6 +65,28 @@ public class DetailsServiceIntegrationTests : IDisposable
         CompareComments(com2, record2);
     }
 
+
+    [Fact]
+    public async Task createComment()
+    {
+        //Arrange
+        Author author = new Author { UserName = "Emil" };
+        Taxon taxon = new Taxon { Name = "Cool taxon" };
+        Observation obs = new Observation { Author = author, Taxon = taxon, Text = "Wow", TimeStamp = DateTime.Now };
+
+        bc.AddRange(author, taxon, obs);
+        bc.SaveChanges();
+
+        //Act
+        await service.CreateComment("testing", author.Id, obs.Id);
+
+        //assert
+        Comment comment = Assert.Single(bc.Comments);
+        Assert.Equal("testing", comment.Text);
+        Assert.Same(author, comment.Author);
+        Assert.Same(obs, comment.Observation);
+    }
+
     [Fact]
     public async Task GetProposals()
     {
@@ -91,6 +114,26 @@ public class DetailsServiceIntegrationTests : IDisposable
 
         CompareProposals(prop1, record1);
         CompareProposals(prop2, record2);       
+    }
+
+    public async Task createProposal()
+    {
+        //Arrange
+        Author author = new Author { UserName = "Emil" };
+        Taxon taxon = new Taxon { Name = "Cool taxon" };
+        Observation obs = new Observation { Author = author, Taxon = taxon, Text = "Wow", TimeStamp = DateTime.Now };
+
+        bc.AddRange(author, taxon, obs);
+        bc.SaveChanges();
+
+        //Act
+        await service.CreateProposal("testing", author.Id, obs.Id,taxon.Id);
+
+        //assert
+        Proposal proposal = Assert.Single(bc.Proposals);
+        Assert.Equal("testing", proposal.Text);
+        Assert.Same(author, proposal.Author);
+        Assert.Same(taxon, proposal.Taxon);
     }
 
     private void CompareComments(Comment com1, CommentDto com2)

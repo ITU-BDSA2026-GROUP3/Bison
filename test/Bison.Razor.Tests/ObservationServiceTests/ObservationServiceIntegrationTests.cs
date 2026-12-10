@@ -237,6 +237,27 @@ public class ObservationServiceIntegrationTests : IDisposable
         Assert.Empty(records);
     }
 
+    [Fact]
+    public async Task CreateObservation()
+    {
+        //Arrange
+        Author author = new Author { UserName = "Villads" };
+        Taxon taxon = new Taxon { Name = "TestTaxon" };
+
+        bc.AddRange(author,taxon);
+        bc.SaveChanges();
+
+        //Act
+        var records = await service.CreateObservation("this is an observation", author.Id, taxon.Id);
+
+        //Assert
+        var obs = Assert.Single(bc.Observations);
+        Assert.Equal("this is an observation", obs.Text);
+        Assert.Same(author,obs.Author);
+        Assert.Same(taxon,obs.Taxon);
+    }
+
+
     private void CompareObservations(Observation obs1, ObservationDto obs2)
     {
         Assert.NotNull(obs1);

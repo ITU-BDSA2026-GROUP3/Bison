@@ -2,10 +2,10 @@
 using Bison.infrastructure.Repositories;
 public interface IDetailsService
 {
-    public Task<List<CommentDto>> GetComments(int observationId); // could to a details service?
-    public Task<List<ProposalDto>> GetProposals(int observationId); // could to a details service?
-    public Task<List<int>> CreateComment(string text, string authorID, int observationID); // could to a details service
-    public Task<List<int>> CreateProposal(string text, string authorID, int observationID, int taxonID); // could to a details service
+    public Task<List<CommentDto>> GetComments(int observationId);
+    public Task<List<ProposalDto>> GetProposals(int observationId);
+    public Task<List<int>> CreateComment(string text, string authorID, int observationID);
+    public Task<List<int>> CreateProposal(string text, string authorID, int observationID, int taxonID);
     public Task<List<CommentDto>> GetCommentsFromAuthor(string authorId); 
     public Task<List<ProposalDto>> GetProposalsFromAuthor(string authorId);
 }
