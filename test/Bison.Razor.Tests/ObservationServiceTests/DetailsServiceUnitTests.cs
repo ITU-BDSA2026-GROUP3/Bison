@@ -3,6 +3,7 @@ using Bison.infrastructure.DTOs;
 using Bison.infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace Bison.Razor.Tests;
 
@@ -19,6 +20,63 @@ public class DetailsServiceUnitTests : IDisposable
         _taxonrepository = new FakeTaxonRepository();
 
         service = new DetailsService(_postRepository);
+    }
+
+    [Fact]
+    public async Task CreateComment() //these feel like dumb tests
+    {
+        //Arrange
+        var obs = new ObservationDto { AuthorId = "1", AuthorName = "test", Id = 10 };
+        await _postRepository.CreateObservations(new List<ObservationDto> { obs });
+
+        //act
+        await service.CreateComment("testing", obs.AuthorId, obs.Id);
+
+        //assert
+        List<CommentDto> list = await _postRepository.ReadCommentsFromObs(obs.Id);
+        CommentDto comment = list.First();
+        Assert.Equal("testing", comment.Text);
+    }
+
+    [Fact]
+    public async Task CreateCommentEmptyText()
+    {
+        var obs = new ObservationDto { AuthorId = "1", AuthorName = "test", Id = 10 };
+        await _postRepository.CreateObservations(new List<ObservationDto> { obs });
+
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => service.CreateComment("", "1", 10));
+
+
+        Assert.Empty(await _postRepository.ReadCommentsFromObs(obs.Id));
+    }
+
+    [Fact]
+    public async Task CreateCommentNoAuthor()
+    {
+        var obs = new ObservationDto { AuthorId = "1", AuthorName = "test", Id = 10 };
+        await _postRepository.CreateObservations(new List<ObservationDto> { obs });
+
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => service.CreateComment("testing", "", 10));
+
+
+        Assert.Empty(await _postRepository.ReadCommentsFromObs(obs.Id));
+    }
+    [Fact]
+    public async Task CreateCommentInvalidObservation()
+    {
+        var obs = new ObservationDto { AuthorId = "1", AuthorName = "test", Id = 10 };
+        await _postRepository.CreateObservations(new List<ObservationDto> { obs });
+
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CreateComment("testing", obs.AuthorId, 9999));
+
+
+        Assert.Empty(await _postRepository.ReadCommentsFromObs(obs.Id));
     }
 
     [Fact]
@@ -43,14 +101,10 @@ public class DetailsServiceUnitTests : IDisposable
         CompareComments(com, comment);
     }
 
-    
-    //NEEDS LOGIC WHEN INSERTING COMMENTS TO WORK. CAN'T CURRENTLY TEST :(
     [Fact]
     public async void GetCommentsOnNonExistingObservation()
     {
-        CommentDto comm = new CommentDto();
-        comm.Text = "Text";
-        comm.AuthorId = "1";
+        CommentDto comm = new CommentDto() { Text = "Text", AuthorId = "1" };
         await _postRepository.CreateComments(new List<CommentDto>() {comm});
         List<CommentDto> list = await service.GetComments(999);
         Assert.Empty(list);
@@ -86,6 +140,77 @@ public class DetailsServiceUnitTests : IDisposable
     }
 
     [Fact]
+    public async void CreateProposal()
+    {
+        //arrange
+        TaxonDto taxon = new TaxonDto { Id = 1, Name = "test taxon" };
+        await _taxonrepository.CreateTaxons(new List<TaxonDto>() { taxon });
+
+        var obs = new ObservationDto { AuthorId = "1", AuthorName = "test", Id = 10, TaxonId = 1, TaxonName = "test taxon" };
+        await _postRepository.CreateObservations(new List<ObservationDto> { obs });
+
+        //act
+        await service.CreateProposal("testing", obs.AuthorId, obs.Id, taxon.Id);
+
+        //assert
+        List<ProposalDto> list = await _postRepository.ReadProposalsFromAuthor(obs.AuthorId);
+        ProposalDto proposal = list.First();
+        Assert.Equal("testing", proposal.Text);
+    }
+
+    [Fact]
+    public async Task CreateProposalEmptyText()
+    {
+        TaxonDto taxon = new TaxonDto { Id = 1, Name = "test taxon" };
+        await _taxonrepository.CreateTaxons(new List<TaxonDto>() { taxon });
+
+        var obs = new ObservationDto { AuthorId = "1", AuthorName = "test", Id = 10, TaxonId = 1, TaxonName = "test taxon" };
+        await _postRepository.CreateObservations(new List<ObservationDto> { obs });
+
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => service.CreateProposal("", obs.AuthorId, obs.Id, taxon.Id));
+
+
+        Assert.Empty(await _postRepository.ReadProposalsFromObs(obs.Id));
+    }
+
+    [Fact]
+    public async Task CreateProposalNoAuthor()
+    {
+        TaxonDto taxon = new TaxonDto { Id = 1, Name = "test taxon" };
+        await _taxonrepository.CreateTaxons(new List<TaxonDto>() { taxon });
+
+        var obs = new ObservationDto { AuthorId = "1", AuthorName = "test", Id = 10, TaxonId = 1, TaxonName = "test taxon" };
+        await _postRepository.CreateObservations(new List<ObservationDto> { obs });
+
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => service.CreateProposal("testing", "", obs.Id, taxon.Id));
+
+
+        Assert.Empty(await _postRepository.ReadProposalsFromObs(obs.Id));
+    }
+
+    [Fact]
+    public async Task CreateProposalInvalidObservation()
+    {
+        TaxonDto taxon = new TaxonDto { Id = 1, Name = "test taxon" };
+        await _taxonrepository.CreateTaxons(new List<TaxonDto>() { taxon });
+
+        var obs = new ObservationDto { AuthorId = "1", AuthorName = "test", Id = 10, TaxonId = 1, TaxonName = "test taxon" };
+        await _postRepository.CreateObservations(new List<ObservationDto> { obs });
+
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CreateProposal("testing", obs.AuthorId, 9999, taxon.Id));
+
+
+        Assert.Empty(await _postRepository.ReadProposalsFromObs(obs.Id));
+    }
+
+
+    [Fact]
     public async Task GetSingleProposalsOnObservation()
     {
         //Arrange
@@ -108,14 +233,11 @@ public class DetailsServiceUnitTests : IDisposable
         CompareProposals(prop, proposal);
     }
 
-    //NEEDS LOGIC WHEN INSERTING PROPOSALS TO WORK. CAN'T CURRENTLY TEST :(
     [Fact]
     public async void GetProposalsOnNonExistingObservation()
     {
-        var propal = new ProposalDto();
-        propal.Text = "test";
-        propal.Id = 10;
-        propal.AuthorId = "text";
+        var propal = new ProposalDto{Text = "test", Id = 10, AuthorId = "text"};
+
         await _postRepository.CreateProposals(new List<ProposalDto> {propal});
         List<ProposalDto> list = await service.GetProposals(999);
         Assert.Empty(list);
@@ -146,40 +268,6 @@ public class DetailsServiceUnitTests : IDisposable
         CompareProposals(prop1, record1);
         CompareProposals(prop2, record2);
     }
-
-    [Fact]
-    public async Task CreateComment() //these feel like dumb tests
-    {
-        var obs = new ObservationDto();
-        obs.AuthorId = "1";
-        obs.AuthorName = "test";
-        obs.Id = 10;
-        await _postRepository.CreateObservations(new List<ObservationDto> {obs} );
-        await service.CreateComment("test", obs.AuthorId, obs.Id);
-        List<CommentDto> list = await _postRepository.ReadCommentsFromAuthor(obs.AuthorId);
-        CommentDto comment = list.First();
-        Assert.Equal("test", comment.Text);
-    }
-
-    [Fact]
-    public async void CreateProposal()
-    {
-        var obs = new ObservationDto();
-        obs.AuthorId = "1";
-        obs.AuthorName = "test";
-        obs.Id = 10;
-        await _postRepository.CreateObservations(new List<ObservationDto> {obs} );
-        TaxonDto taxon = new TaxonDto();
-        taxon.Id = 1;
-        taxon.Name = "test";
-        await _taxonrepository.CreateTaxons(new List<TaxonDto>() {taxon});
-        await service.CreateProposal("test", obs.AuthorId, obs.Id, taxon.Id);
-        List<ProposalDto> list = await _postRepository.ReadProposalsFromAuthor(obs.AuthorId);
-        ProposalDto comment = list.First();
-        Assert.Equal("test", comment.Text);
-    }
-
-
  
 
     private void CompareComments(CommentDto com1, CommentDto com2)
@@ -236,7 +324,7 @@ public class DetailsServiceUnitTests : IDisposable
 
         public Task<ObservationDto?> ReadSingleObservation(int observationID)
         {
-            var observation = Observations.FirstOrDefault(o => o.Id == observationID);
+            var observation = Observations.FirstOrDefault(o => o.Id == observationID, null);
 
             return Task.FromResult(observation);
         }

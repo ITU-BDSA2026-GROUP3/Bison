@@ -20,7 +20,21 @@ public class DetailsService : IDetailsService
     }
     public async Task<List<int>> CreateComment(string text, string authorID, int observationID)
     {
-        
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            throw new ArgumentException("The Observation cannot be empty.");
+        }
+        if (string.IsNullOrWhiteSpace(authorID))
+        {
+            throw new ArgumentException("Author guid cannot be empty.");
+        }
+
+        ObservationDto repoQueryResult = await _PostRepository.ReadSingleObservation(observationID);
+
+        if (repoQueryResult == null)
+        {
+            throw new InvalidOperationException("Observation not found.");
+        }
 
         var comment = new CommentDto
         {
@@ -36,6 +50,22 @@ public class DetailsService : IDetailsService
 
     public async Task<List<int>> CreateProposal(string text, string authorID, int observationID, int taxonID)
     {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            throw new ArgumentException("The Observation cannot be empty.");
+        }
+        if (string.IsNullOrWhiteSpace(authorID))
+        {
+            throw new ArgumentException("Author guid cannot be empty.");
+        }
+
+        ObservationDto repoQueryResult = await _PostRepository.ReadSingleObservation(observationID);
+
+        if (repoQueryResult == null)
+        {
+            throw new InvalidOperationException("Observation not found.");
+        }
+
         var proposal = new ProposalDto
         {
             obsId = observationID,
