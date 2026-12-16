@@ -53,17 +53,6 @@ namespace Bison.infrastructure.Repositories
 
             return observations;
         }
-        /*public async Task<List<Post>> ReadPostsByAuthor(string authorID)
-        {
-            return await _bisonContext.Set<Post>()
-                .Include(post => post.Author)
-                .Include(post => (post as Proposal).Observation)
-                .Include(post => (post as Proposal).Taxon)
-                .Include(post => (post as Comment).Observation)
-                .Where(post => !post.IsDeleted && post.Author != null && !post.Author.IsDeleted && post.Author.Id == authorID)
-                .OrderByDescending(post => post.TimeStamp)
-                .ToListAsync();
-        }*/
         
         public async Task<List<ObservationDto>> ReadAllObservations()
         {
@@ -95,7 +84,7 @@ namespace Bison.infrastructure.Repositories
             return observations;
         }
 
-        public async Task HandleForgottenUserObservations(string authorID, bool keepObservations)
+        public async Task HandleForgottenUserPosts(string authorID, bool keepPosts)
         {
             var observations = await _bisonContext.Observations
                 .Where(observation =>
@@ -105,18 +94,44 @@ namespace Bison.infrastructure.Repositories
 
             foreach (var observation in observations)
             {
-                if (keepObservations)
-                {
-                    observation.Author = null;
-                }
-                else
+                observation.Author = null;
+                if (keepPosts == false)
                 {
                     observation.IsDeleted = true;
                 }
             }
+            var comments = await _bisonContext.Comments
+                .Where(comment =>
+                    comment.Author != null &&
+                    comment.Author.Id == authorID)
+                .ToListAsync();
 
-            await _bisonContext.SaveChangesAsync();
+            foreach (var comment in comments)
+            {
+                comment.Author = null;
+                if (keepPosts == false)
+                {
+                    comment.IsDeleted = true;
+                }
+            }
+
+            var proposals = await _bisonContext.Proposals
+                .Where(proposal =>
+                    proposal.Author != null &&
+                    proposal.Author.Id == authorID)
+                .ToListAsync();
+
+            foreach (var proposal in proposals)
+            {
+                proposal.Author = null;
+                if (keepPosts == false)
+                {
+                    proposal.IsDeleted = true;
+                }
+            }
+            _bisonContext.SaveChanges();
         }
+
         // Please be aware that if the DTO AuthorName or TaxonName does not exist, they will be saved as null
         public async Task<List<int>> CreateObservations(List<ObservationDto> observations)
         {
@@ -195,7 +210,7 @@ namespace Bison.infrastructure.Repositories
                 var queryResult = await _bisonContext.Comments.AddAsync(comment); // does not write to the database!
                 ids.Add(queryResult.Entity.Id);
             }
-            await _bisonContext.SaveChangesAsync(); // persist the changes in the database
+            _bisonContext.SaveChanges(); // persist the changes in the database
             return ids;
         }
 

@@ -2,13 +2,10 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Authorization;
-using Bison.infrastructure.Repositories;
 using Bison.Core.domain_model;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
-using System.Runtime.CompilerServices;
-using System.Diagnostics.CodeAnalysis;
 
 
 namespace Bison.Razor.Pages;
@@ -18,17 +15,21 @@ public class UserTimelineModel : PageModel
 {
     private const int PageSize = 32;
     private readonly IObservationService _observationService;
+    private readonly IAuthorService _authorService;
+    private readonly IDetailsService _detailsService;
+    private readonly ITaxonomyService _taxonomyService;
 
     public List<ObservationDto> Observations { get; private set; } = new();
     public List<CommentDto> Comments { get; private set; } = new();
     public List<ProposalDto> Proposals { get; private set; } = new();
 
-    public UserTimelineModel(IObservationService observationService,ITaxonRepository taxonRepository)
-
-
-       { _observationService = observationService;
-        _taxonRepository = taxonRepository;
-        }
+    public UserTimelineModel(IObservationService observationService, IAuthorService authorService, IDetailsService detailsService, ITaxonomyService taxonomyService)
+    {
+        _observationService = observationService;
+        _authorService = authorService;
+        _detailsService = detailsService;
+        _taxonomyService = taxonomyService;
+    }
 
     public async Task<IActionResult> OnPostCreateAsync(
         [FromRoute] string authorId)
@@ -51,7 +52,7 @@ public class UserTimelineModel : PageModel
             return Page();
         }
 
-        var taxons = await _taxonRepository.getAllTaxons();
+        var taxons = await _taxonomyService.GetTaxons();
 
         if(!NewObservationTaxonId.HasValue || !taxons.Any(t => t.Id == NewObservationTaxonId.Value))
         {
@@ -77,8 +78,6 @@ public class UserTimelineModel : PageModel
 
     public bool HasNextPage => Observations.Count == PageSize;
 
-    private readonly ITaxonRepository _taxonRepository;
-
     [BindProperty]
     [Required(ErrorMessage = "Please enter an observation.")]
     public string NewObservationText{get; set;} = string.Empty;
@@ -100,18 +99,25 @@ public class UserTimelineModel : PageModel
 
     private async Task LoadPageDataAsync(string authorId, int page)
     {
-        author = await _observationService.GetAuthor(authorId);
+        try
+        {
+            author = await _authorService.GetAuthor(authorId);
+        }
+        catch
+        {
+
+        }
 
         CurrentPage = Math.Max(page,1);
 
         if(author != null)
         {
             Observations = await _observationService.GetObservationsFromAuthor(authorId, CurrentPage);
-            Comments = await _observationService.GetCommentsFromAuthor(authorId);
-            Proposals = await _observationService.GetProposalsFromAuthor(authorId);
+            Comments = await _detailsService.GetCommentsFromAuthor(authorId);
+            Proposals = await _detailsService.GetProposalsFromAuthor(authorId);
         }
 
-        var taxons = await _taxonRepository.getAllTaxons();
+        var taxons = await _taxonomyService.GetTaxons();
 
         TaxonDropDown = new SelectList(taxons, "Id","Name", NewObservationTaxonId);
     }

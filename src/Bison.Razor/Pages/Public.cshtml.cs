@@ -17,7 +17,7 @@ public class PublicModel : PageModel
 {
     private const int PageSize = 32;
     private readonly IObservationService _observationService;
-    private readonly ITaxonRepository _taxonRepository;
+    private readonly ITaxonomyService _taxonomyService;
     public List<ObservationDto> Observations { get; private set; } = new();
 
     //The text that is entered by the user
@@ -48,10 +48,10 @@ public class PublicModel : PageModel
             new() { Value = "CC BY-NC-ND", Text = "CC BY-NC-ND" }
         };
 
-    public PublicModel(IObservationService observationService, ITaxonRepository taxonRepository)
+    public PublicModel(IObservationService observationService, ITaxonomyService taxonomyService)
     {
         _observationService = observationService;
-        _taxonRepository = taxonRepository;
+        _taxonomyService = taxonomyService;
     }
 
     public int CurrentPage {get; private set; } = 1;
@@ -85,7 +85,7 @@ public class PublicModel : PageModel
             return Page();
         }
 
-        var taxons = await _taxonRepository.getAllTaxons();
+        var taxons = await _taxonomyService.GetTaxons();
 
         if(!NewObservationTaxonId.HasValue || !taxons.Any(t => t.Id == NewObservationTaxonId.Value))
         {
@@ -137,7 +137,7 @@ public class PublicModel : PageModel
     {
         CurrentPage = Math.Max(page,1);
 
-        var taxons = await _taxonRepository.getAllTaxons();
+        var taxons = await _taxonomyService.GetTaxons();
 
         TaxonFilter = Math.Max(TaxonFilter,0);
 

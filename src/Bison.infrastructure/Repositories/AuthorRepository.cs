@@ -24,8 +24,8 @@ namespace Bison.infrastructure.Repositories
 
         public async Task<List<string>> CreateAuthors(List<AuthorDto> authors)
         {
-            List<Author> addedAuthors = new List<Author>();
-            foreach(AuthorDto dto in authors)
+            List<string> ids = new List<string>();
+            foreach (AuthorDto dto in authors)
             {
                 Author author = new Author
                 {
@@ -33,16 +33,9 @@ namespace Bison.infrastructure.Repositories
                     Email = dto.Email,
                 };
                 var queryResult = await _bisonContext.Users.AddAsync(author); // does not write to the database!
-                addedAuthors.Add(author);
+                ids.Add(queryResult.Entity.Id);
             }
-            await _bisonContext.SaveChangesAsync(); // persist the changes in the database
-
-            // count the ideas after the db has been updated
-            List<string> ids = new List<string>();
-            foreach (Author author in addedAuthors)
-            {
-                ids.Add(author.Id);
-            }
+            _bisonContext.SaveChanges(); // persist the changes in the database
             return ids;
         }
 
