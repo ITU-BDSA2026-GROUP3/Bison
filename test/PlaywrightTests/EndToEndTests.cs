@@ -231,6 +231,10 @@ namespace PlaywrightTests
 
             await Page.Locator("#Input_ConfirmPassword").FillAsync("pAsSwOrD_123");
 
+            await Page.Locator("#Input_Username").FillAsync("PictureTest");
+
+            await Page.Locator("#Input_Email").FillAsync("picturetest@testmail.mail");
+
             await Page.GetByRole(AriaRole.Button,new() {Name = "Register"}).ClickAsync();
 
             //Confirm account
