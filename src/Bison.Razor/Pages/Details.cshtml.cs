@@ -2,7 +2,6 @@
 using System.Security.Claims;
 using Bison.infrastructure.DTOs;
 using Bison.Core.domain_model;
-using Bison.infrastructure.Repositories;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;

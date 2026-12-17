@@ -1,14 +1,11 @@
 ﻿using Bison.infrastructure.DTOs;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Bison.infrastructure.Repositories;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
-using System.Runtime.CompilerServices;
-using System.Diagnostics.CodeAnalysis;
 
 
 namespace Bison.Razor.Pages;
