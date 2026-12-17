@@ -231,7 +231,7 @@ namespace PlaywrightTests
 
             await Page.GetByRole(AriaRole.Textbox, new() {Name = "Password", Exact = true}).FillAsync("pAsSwOrD_123");
 
-            await Page.GetByRole(AriaRole.Textbox, new() { Name ="ConfirmPassword"}).FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name ="Confirm Password"}).FillAsync("pAsSwOrD_123");
 
             await Page.GetByRole(AriaRole.Textbox, new() {Name = "Username"}).FillAsync("PictureTest");
 
