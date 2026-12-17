@@ -174,10 +174,12 @@ namespace PlaywrightTests
 
             await Page.GetByRole(AriaRole.Link, new(){Name = "Register"}).ClickAsync();
 
+    
             await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username" }).FillAsync("TestUser");
-
+            
             await Page.GetByRole(AriaRole.Textbox, new() { Name = "Email" }).FillAsync("test@testmail.mail");
 
+          
             await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true }).FillAsync("pAsSwOrD_123");
 
             await Page.GetByRole(AriaRole.Textbox, new() { Name = "Confirm Password" }).FillAsync("pAsSwOrD_123");
@@ -185,7 +187,7 @@ namespace PlaywrightTests
             await Page.GetByRole(AriaRole.Button, new(){Name = "Register"}).ClickAsync();
             await Page.GetByRole(AriaRole.Link, new() { Name = "Click here to confirm your" }).ClickAsync();
 
-
+        
             // Login portion
             await Page.GetByRole(AriaRole.Link, new(){Name = "Login"}).ClickAsync();
 
@@ -224,18 +226,22 @@ namespace PlaywrightTests
             await Page.GotoAsync(uri +"/obs");
 
             await Page.GetByRole(AriaRole.Link, new() {Name = "Register"}).ClickAsync();
+//Change from here
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Email"}).FillAsync("picturetest@testmail.com");
 
-            await Page.Locator("#Input_Email").FillAsync("picturetest@testmail.mail");
+            await Page.GetByRole(AriaRole.Textbox, new() {Name = "Password", Exact = true}).FillAsync("pAsSwOrD_123");
 
-            await Page.Locator("#Input_Password").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name ="ConfirmPassword"}).FillAsync("pAsSwOrD_123");
 
-            await Page.Locator("#Input_ConfirmPassword").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() {Name = "Username"}).FillAsync("PictureTest");
 
-            await Page.Locator("#Input_Username").FillAsync("PictureTest");
-
-            await Page.Locator("#Input_Email").FillAsync("picturetest@testmail.mail");
-
+//To here
             await Page.GetByRole(AriaRole.Button,new() {Name = "Register"}).ClickAsync();
+
+              //New lines,2
+            await Page.GetByRole(AriaRole.Link, new() {Name = "Register"}).ClickAsync();
+            await Expect(Page).ToHaveURLAsync(new Regex(".*/Identity/Account/Register"));
+            //Till here, New line,2
 
             //Confirm account
             await Page.GetByRole(AriaRole.Link, new(){Name = "Click here to confirm your account"}).ClickAsync();
