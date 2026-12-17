@@ -1,8 +1,7 @@
-using Bison.Core.domain_model;
 using Bison.infrastructure.DTOs;
 using Bison.infrastructure.Repositories;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 
 namespace Bison.Razor.Tests;
 
@@ -21,6 +20,123 @@ public class ObservationServiceUnitTests : IDisposable
         _taxonRepository = new FakeTaxonRepository();
 
         service = new ObservationService(_postRepository, _authorRepository, _taxonRepository);
+    }
+
+    [Fact]
+    public async Task CreateObservation_ValidData_SavesObservation()
+    {
+        //arrange
+        var author = new AuthorDto { Id = "author-1" };
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author });
+        var taxon = new TaxonDto { Id = 10, Name = "Bison" };
+        await _taxonRepository.CreateTaxons(new List<TaxonDto> { taxon});
+
+        //act
+        var result = await service.CreateObservation("I saw a bison!", author.Id, taxon.Id);
+
+        //assert
+        var savedObservation = Assert.Single(await _postRepository.ReadAllObservations());
+
+        Assert.Equal("I saw a bison!", savedObservation.Text);
+        Assert.Equal(author.Id, savedObservation.AuthorId);
+        Assert.Equal(taxon.Id, savedObservation.TaxonId);
+        Assert.NotEqual(default(DateTime).ToString("MM/dd/yy H:mm:ss"), savedObservation.Timestamp);
+
+        //result
+        Assert.Single(result);
+    }
+
+    [Fact]
+    public async Task CreateObservation_ValidData_SavesObservation_img()
+    {
+        //arrange
+        var author = new AuthorDto { Id = "author-1" };
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author });
+        var taxon = new TaxonDto { Id = 10, Name = "Bison" };
+        await _taxonRepository.CreateTaxons(new List<TaxonDto> { taxon });
+
+        using var image = new Image<Rgb24>(668, 720);
+
+        image.ProcessPixelRows(accessor =>
+        {
+            for (int y = 0; y < accessor.Height; y++)
+            {
+                Span<Rgb24> row = accessor.GetRowSpan(y);
+
+                for (int x = 0; x < row.Length; x++)
+                {
+                    row[x] = new Rgb24(255, 0, 0);
+                }
+            }
+        });
+
+        using var ms = new MemoryStream();
+
+        image.SaveAsJpeg(ms);
+        byte[] jpegBytes = ms.ToArray();
+
+        // act
+        var result = await service.CreateObservation("I saw a bison!", author.Id, taxon.Id, jpegBytes, "CC");
+
+        // assert
+        var savedObservation = Assert.Single(await _postRepository.ReadAllObservations());
+
+        Assert.Equal("I saw a bison!", savedObservation.Text);
+        Assert.Equal(author.Id, savedObservation.AuthorId);
+        Assert.Equal(taxon.Id, savedObservation.TaxonId);
+        Assert.Equal(jpegBytes, savedObservation.ImgBytes);
+        Assert.Equal("CC", savedObservation.Licence);
+        Assert.NotEqual(default(DateTime).ToString("MM/dd/yy H:mm:ss"), savedObservation.Timestamp);
+
+
+        Assert.Single(result);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task CreateObservation_EmptyText_ThrowsException(string text)
+    {
+        var author = new AuthorDto { Id = "author-1" };
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author });
+        var taxon = new TaxonDto { Id = 10, Name = "Bison" };
+        await _taxonRepository.CreateTaxons(new List<TaxonDto> { taxon });
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => service.CreateObservation(text, "author-1", 10));
+
+        //Nothing should have been saved
+        Assert.Empty(await _postRepository.ReadAllObservations());
+    }
+
+    [Fact]
+    public async Task CreateObservation_InvalidAuthor_ThrowsException()
+    {
+        var author = new AuthorDto { Id = "author-1" };
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author });
+        var taxon = new TaxonDto { Id = 10, Name = "Bison" };
+        await _taxonRepository.CreateTaxons(new List<TaxonDto> { taxon });
+
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CreateObservation("I saw a bison!", "missing-author", taxon.Id));
+
+        Assert.Empty(await _postRepository.ReadAllObservations());
+
+    }
+
+    [Fact]
+    public async Task CreateObservation_InvalidTaxon_ThrowsException()
+    {
+        var author = new AuthorDto { Id = "author-1" };
+        await _authorRepository.CreateAuthors(new List<AuthorDto> { author });
+        var taxon = new TaxonDto { Id = 10, Name = "Bison" };
+        await _taxonRepository.CreateTaxons(new List<TaxonDto> { taxon });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.CreateObservation("I saw a bison!", author.Id, 999));
+
+        Assert.Empty(await _postRepository.ReadAllObservations());
+
     }
 
     [Fact]
@@ -77,6 +193,98 @@ public class ObservationServiceUnitTests : IDisposable
         //Assert
         Assert.Empty(records);
     }
+
+    [Fact]
+    public async Task GetObservationsReturnsFirstPage()
+    {
+        //Arrange
+        var observations = Enumerable.Range(1, 64)
+            .Select(id => new ObservationDto
+            {
+                Id = id,
+                AuthorId = "1",
+                AuthorName = "Test Author",
+                TaxonName = "Test Taxon",
+                Text = $"Observation {id}",
+                Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss")
+            })
+            .ToList();
+
+        await _postRepository.CreateObservations(observations);
+
+        //Act
+        var records = await service.GetObservations(1);
+
+        //Assert
+        Assert.Equal(32, records.Count);
+        Assert.Equal(Enumerable.Range(1, 32), records.Select(o => o.Id));
+    }
+
+    [Fact]
+    public async Task GetObservationsReturnsSecondPage()
+    {
+        //Arrange
+        var observations = Enumerable.Range(1, 64)
+            .Select(id => new ObservationDto
+            {
+                Id = id,
+                AuthorId = "1",
+                AuthorName = "Test Author",
+                TaxonName = "Test Taxon",
+                Text = $"Observation {id}",
+                Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss")
+            })
+            .ToList();
+
+        await _postRepository.CreateObservations(observations);
+
+        //Act
+        var records = await service.GetObservations(2);
+
+        //Assert
+        Assert.Equal(32, records.Count);
+        Assert.Equal(Enumerable.Range(33, 32), records.Select(o => o.Id));
+    }
+
+    [Fact]
+    public async Task GetObservationsFromAuthorReturnsSecondPage()
+    {
+        //Arrange
+        var authorObservations = Enumerable.Range(1, 64)
+            .Select(id => new ObservationDto
+            {
+                Id = id,
+                AuthorId = "author-1",
+                AuthorName = "Test Author",
+                TaxonName = "Test Taxon",
+                Text = $"Observation {id}",
+                Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss")
+            });
+
+        var otherAuthorObservations = Enumerable.Range(65, 10)
+            .Select(id => new ObservationDto
+            {
+                Id = id,
+                AuthorId = "author-2",
+                AuthorName = "Other Author",
+                TaxonName = "Test Taxon",
+                Text = $"Observation {id}",
+                Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss")
+            });
+
+        await _postRepository.CreateObservations(
+            authorObservations.Concat(otherAuthorObservations).ToList());
+
+        //Act
+        var records = await service.GetObservationsFromAuthor("author-1", 2);
+
+        //Assert
+        Assert.Equal(32, records.Count);
+        Assert.Equal(Enumerable.Range(33, 32), records.Select(o => o.Id));
+        Assert.All(records, observation =>
+            Assert.Equal("author-1", observation.AuthorId));
+    }
+
 
     [Fact]
     public async Task GetObservationsFromAuthor()
@@ -148,135 +356,7 @@ public class ObservationServiceUnitTests : IDisposable
         Assert.Null(records);
     }
 
-    [Fact]
-    public async Task GetSingleCommentOnObservation()
-    {
-        //Arrange
-        ObservationDto obs1 = new ObservationDto{Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Prøv at se den her abe jeg lige så", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-        CommentDto com = new CommentDto {obsId = 0, AuthorName = "Jonas", Text = "L abe + jeg framemogger dig + aben ligner dig + downvoter alle dine posts + sletter din account"};
-        ObservationDto obs2 = new ObservationDto{Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "Ødelagde lige ham her gutten i hans kommentarfelt", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-
-        await _postRepository.CreateObservations([obs1, obs2]);
-        await _postRepository.CreateComments([com]);
-
-        //Act
-        var comments = await service.GetComments(obs1.Id);
-
-        //Assert
-        Assert.NotEmpty(comments);
-        Assert.Single(comments);
-
-        var comment = comments[0];
-        CompareComments(com, comment);
-    }
-
     
-    //NEEDS LOGIC WHEN INSERTING COMMENTS TO WORK. CAN'T CURRENTLY TEST :(
-    /*[Fact]
-    public void GetCommentsOnNonExistingObservation()
-    {
-        //Arrange
-        var com = new CommentViewModel(0L, "I COMMENTED HIHIIHIHIHIH");
-        DatabaseHandler.AddComment(com);
-
-        //Act
-        var comments = service.GetComments(0L);
-
-        //Assert
-        Assert.Empty(comments);
-    }*/
-
-    [Fact]
-    public async Task GetMultipleCommentsOnObservation()
-    {
-        //Arrange
-        Author author1 = new Author{UserName = "Emil"};
-        Author author2 = new Author{UserName = "Jonas"};
-        Taxon taxon = new Taxon{Name = "Real Animal"};
-        ObservationDto obs1 = new ObservationDto{Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Prøv at se den her abe jeg lige så", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-        CommentDto com1 = new CommentDto{AuthorName = "Jonas", obsId = 0, Text = "L abe + jeg framemogger dig + aben ligner dig + downvoter alle dine posts + sletter din account"};
-        CommentDto com2 = new CommentDto { AuthorName = "Jonas", obsId = 0, Text = "+ goofy" };
-        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "Ødelagde lige ham her gutten i hans kommentarfelt", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-
-        await _postRepository.CreateObservations([obs1, obs2]);
-        await _postRepository.CreateComments([com1, com2]);
-
-        //Act
-        var records = await service.GetComments(obs1.Id);
-
-        //Assert
-        Assert.NotEmpty(records);
-        Assert.Equal(2, records.Count);
-
-        var record1 = Assert.Single(records.Where(o => o.Text == com1.Text));
-        var record2 = Assert.Single(records.Where(o => o.Text == com2.Text));
-
-        CompareComments(com1, record1);
-        CompareComments(com2, record2);
-    }
-
-    [Fact]
-    public async Task GetSingleProposalsOnObservation()
-    {
-        //Arrange
-        ObservationDto obs1 = new ObservationDto{Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Sej and der var ægte", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-        ObservationDto obs2 = new ObservationDto{Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "sikke en sjov tur på papmuseet", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-        ProposalDto prop = new ProposalDto{Id = 0, AuthorName = "Jonas", obsId = 0, TaxonName = "Fake Animal", Text = "den var lavet af pap. er du blind? eller bare dum?", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-
-        await _postRepository.CreateObservations([obs1, obs2]);
-        await _postRepository.CreateProposals([prop]);
-
-        //Act
-        var proposals = await service.GetProposals(obs1.Id);
-
-        //Assert
-        Assert.NotEmpty(proposals);
-        Assert.Single(proposals);
-
-        var proposal = proposals[0];
-
-        CompareProposals(prop, proposal);
-    }
-
-    //NEEDS LOGIC WHEN INSERTING PROPOSALS TO WORK. CAN'T CURRENTLY TEST :(
-    /*[Fact]
-    public void GetProposalsOnNonExistingObservation()
-    {
-        //Arrange
-
-
-        //Act
-
-
-        //Assert
-        
-    }*/
-
-    [Fact]
-    public async Task GetMultipleProposalsOnObservation()
-    {
-        //Arrange
-        ObservationDto obs1 = new ObservationDto { Id = 0, AuthorName = "Emil", TaxonName = "Real Animal", Text = "Sej and der var ægte", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-        ObservationDto obs2 = new ObservationDto { Id = 1, AuthorName = "Jonas", TaxonName = "Real Animal", Text = "sikke en sjov tur på papmuseet", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-        ProposalDto prop1 = new ProposalDto { Id = 0, AuthorName = "Jonas", obsId = 0, TaxonName = "Fake Animal", Text = "den var lavet af pap. er du blind? eller bare dum?", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-        ProposalDto prop2 = new ProposalDto{Id = 1, AuthorName = "Emil", obsId = 0, TaxonName = "Fake Animal", Text = "den er meget flot, men det er altså ikke en rigtig and", Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss") };
-
-        await _postRepository.CreateObservations([obs1, obs2]);
-        await _postRepository.CreateProposals([prop1, prop2]);
-
-        //Act
-        var records = await service.GetProposals(obs1.Id);
-
-        //Assert
-        Assert.NotEmpty(records);
-        Assert.Equal(2, records.Count);
-
-        var record1 = Assert.Single(records.Where(o => o.Text == prop1.Text));
-        var record2 = Assert.Single(records.Where(o => o.Text == prop2.Text));
-
-        CompareProposals(prop1, record1);
-        CompareProposals(prop2, record2);
-    }
 
 
     private void CompareObservations(ObservationDto obs1, ObservationDto obs2)
@@ -289,28 +369,6 @@ public class ObservationServiceUnitTests : IDisposable
         Assert.Equal(obs1.Text, obs2.Text);
         Assert.Equal(obs1.Timestamp, obs2.Timestamp);
         Assert.Equal(obs1.TaxonName, obs2.TaxonName);
-    }
-
-    private void CompareComments(CommentDto com1, CommentDto com2)
-    {
-        Assert.NotNull(com1);
-        Assert.NotNull(com2);
-
-        Assert.Equal(com1.Text, com2.Text);
-        Assert.Equal(com1.AuthorName, com2.AuthorName);
-        Assert.Equal(com1.Timestamp, com2.Timestamp);
-    }
-
-    private void CompareProposals(ProposalDto prop1, ProposalDto prop2)
-    {
-        Assert.NotNull(prop1);
-        Assert.NotNull(prop2);
-
-        Assert.Equal(prop1.Id, prop2.Id);
-        Assert.Equal(prop1.TaxonName, prop2.TaxonName);
-        Assert.Equal(prop1.Text, prop2.Text);
-        Assert.Equal(prop1.AuthorName, prop2.AuthorName);
-        Assert.Equal(prop1.Timestamp, prop2.Timestamp);
     }
 
     public void Dispose()
@@ -339,8 +397,7 @@ public class ObservationServiceUnitTests : IDisposable
             {
                 Observations.Add(observation);
             }
-
-            return Task.FromResult(new List<int>());
+            return Task.FromResult(Enumerable.Range(1, observations.Count).ToList());
         }
 
         public Task<ObservationDto?> ReadSingleObservation(int observationID)
@@ -362,7 +419,7 @@ public class ObservationServiceUnitTests : IDisposable
         {
             return Task.FromResult(Observations);
         }   
-        public Task HandleForgottenUserObservations(string authorID, bool keepObservations)
+        public Task HandleForgottenUserPosts(string authorID, bool keepPosts)
         {
             throw new NotImplementedException();
         }

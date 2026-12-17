@@ -6,11 +6,11 @@ namespace Bison.Razor.Pages.Authors;
 
 public class SearchModel : PageModel
 {
-    private readonly IObservationService _observationService;
+    private readonly IAuthorService _authorService;
 
-    public SearchModel(IObservationService observationService)
+    public SearchModel(IAuthorService authorService)
     {
-        _observationService = observationService;
+        _authorService = authorService;
     }
 
     [BindProperty(SupportsGet = true)]
@@ -29,7 +29,7 @@ public class SearchModel : PageModel
         if (!string.IsNullOrWhiteSpace(SearchTerm))
         {
             HasSearched = true;
-            Authors = await _observationService.GetAuthorsFromSearch(SearchTerm);
+            Authors = await _authorService.GetAuthorsFromSearch(SearchTerm);
         }
     }
 }

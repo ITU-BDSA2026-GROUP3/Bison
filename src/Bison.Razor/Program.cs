@@ -5,6 +5,7 @@ using Bison.Core.domain_model;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using System;
+using Microsoft.AspNetCore.Identity;
 
 
 public class Program
@@ -45,13 +46,16 @@ public class Program
         }
 
         builder.Services.AddScoped<IObservationService, ObservationService>();
+        builder.Services.AddScoped<IAuthorService, AuthorService>();
+        builder.Services.AddScoped<IDetailsService, DetailsService>();
+        builder.Services.AddScoped<ITaxonomyService, TaxonomyService>();
         builder.Services.AddScoped<IPostRepository, PostRepository>();
         builder.Services.AddScoped<ITaxonRepository, TaxonRepository>();
         builder.Services.AddScoped<IAuthorRepository, AuthorRepository>();
         string? connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
         builder.Services.AddDbContext<BisonContext>(options => options.UseSqlite(connectionString));
 
-        builder.Services.AddDefaultIdentity<Author>(options => options.SignIn.RequireConfirmedAccount = true).AddEntityFrameworkStores<BisonContext>();
+        builder.Services.AddDefaultIdentity<Author>(options => {options.SignIn.RequireConfirmedAccount = true; options.User.RequireUniqueEmail = true;}).AddEntityFrameworkStores<BisonContext>();
 
 
         var app = builder.Build();
