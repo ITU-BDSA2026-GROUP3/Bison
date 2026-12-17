@@ -1,0 +1,10 @@
+Third-Party Software Notices
+ 
+SixLabors.ImageSharp
+Copyright (c) Six Labors
+ 
+Licensed under the Apache License,
+Version 2.0, pursuant to the
+Six Labors Split License.
+ 
+https://github.com/SixLabors/ImageSharp
