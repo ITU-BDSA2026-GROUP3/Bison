@@ -47,7 +47,12 @@
 
 
                     </select>
-
+                    <input type="file" asp-for="IMAGE"/>
+                <br />
+                <select asp-for="LICENCE" asp-items="Model.Licences">
+                    <option value="">-- Select a Licence --</option>
+                </select>
+                <br />
                     <span asp-validation-for="NewObservationTaxonId"></span>
                        
                         <input type="submit" value="Share" />
