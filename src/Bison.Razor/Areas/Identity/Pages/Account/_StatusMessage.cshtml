@@ -4,7 +4,11 @@
 {
     var statusMessageClass = Model.StartsWith("Error") ? "danger" : "success";
     <div class="alert alert-@statusMessageClass alert-dismissible" role="alert">
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         @Model
+        <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/", new { area = "" })" method="post">
+            <button id="registerSubmit" type="submit" class="w-100 btn btn-lg btn-primary">
+                Return 
+            </button>
+        </form>
     </div>
 }
