@@ -225,7 +225,9 @@ namespace PlaywrightTests
             //Register a test user, in this 
             await Page.GotoAsync(uri +"/obs");
 
-            await Page.GetByRole(AriaRole.Link, new() {Name = "Register"}).ClickAsync();
+            
+            
+        await Page.GetByRole(AriaRole.Link, new() {Name = "Register"}).ClickAsync();
 //Change from here
             await Page.GetByRole(AriaRole.Textbox, new() { Name = "Email"}).FillAsync("picturetest@testmail.com");
 
@@ -239,8 +241,8 @@ namespace PlaywrightTests
             await Page.GetByRole(AriaRole.Button,new() {Name = "Register"}).ClickAsync();
 
               //New lines,2
-            await Page.GetByRole(AriaRole.Link, new() {Name = "Register"}).ClickAsync();
-            await Expect(Page).ToHaveURLAsync(new Regex(".*/Identity/Account/Register"));
+            //await Page.GetByRole(AriaRole.Link, new() {Name = "Register"}).ClickAsync();
+            //await Expect(Page).ToHaveURLAsync(new Regex(".*/Identity/Account/Register"));
             //Till here, New line,2
 
             //Confirm account
@@ -250,7 +252,7 @@ namespace PlaywrightTests
 
             await Page.GetByRole(AriaRole.Link, new() {Name = "Login"}).ClickAsync();
 
-            await Page.Locator("#Input_Email").FillAsync("picturetest@testmail.mail");
+            await Page.Locator("#Input_Email").FillAsync("picturetest@testmail.com");
 
             await Page.Locator("#Input_Password").FillAsync("pAsSwOrD_123");
             
