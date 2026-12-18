@@ -22,6 +22,12 @@
         <strong>Observation:</strong>
         @Model.Observation.Text
        </p>
+       <img src="/Image/GetImage?id=@Model.Observation.Id" alt="Observation image" onerror="this.style.display='none';" />
+       <br />
+       @if (@Model.Observation.Licence != null)
+                        {
+                            <text>Licence: @Model.Observation.Licence</text>
+                        }
 
        <p>
             <strong>Date:</strong>
