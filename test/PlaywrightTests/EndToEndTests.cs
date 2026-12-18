@@ -252,9 +252,12 @@ namespace PlaywrightTests
 
             await Page.GetByRole(AriaRole.Link, new() {Name = "Login"}).ClickAsync();
 
-            await Page.Locator("#Input_Email").FillAsync("picturetest@testmail.com");
+            //Corrected the AriaRole, here
 
-            await Page.Locator("#Input_Password").FillAsync("pAsSwOrD_123");
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username/Email"}).FillAsync("picturetest@testmail.com");
+
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true}).FillAsync("pAsSwOrD_123");
+            //Till here
             
             await Page.GetByRole(AriaRole.Button, new(){Name = "Log in"}).ClickAsync();
 
