@@ -5,6 +5,8 @@ using Bison.Core.domain_model;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Processing;
 
 
 namespace Bison.Razor.Pages;
@@ -20,6 +22,23 @@ public class UserTimelineModel : PageModel
     public List<ObservationDto> Observations { get; private set; } = new();
     public List<CommentDto> Comments { get; private set; } = new();
     public List<ProposalDto> Proposals { get; private set; } = new();
+
+    [BindProperty]
+    public IFormFile? IMAGE { get; set; }
+
+    [BindProperty]
+    public String? LICENCE { get; set;}
+
+    [BindProperty]
+        public List<SelectListItem> Licences { get; } = new List<SelectListItem>
+        {
+            new() { Value = "CC BY", Text = "CC BY" },
+            new() { Value = "CC BY-SA", Text = "CC BY-SA" },
+            new() { Value = "CC BY-ND", Text = "CC BY-ND" },
+            new() { Value = "CC BY-NC", Text = "CC BY-NC" },
+            new() { Value = "CC BY-NC-SA", Text = "CC BY-NC-SA" },
+            new() { Value = "CC BY-NC-ND", Text = "CC BY-NC-ND" }
+        };
 
     public UserTimelineModel(IObservationService observationService, IAuthorService authorService, IDetailsService detailsService, ITaxonomyService taxonomyService)
     {
@@ -58,6 +77,22 @@ public class UserTimelineModel : PageModel
 
             await LoadPageDataAsync(authorId,1);
             return Page();
+        }
+        if (IMAGE != null) {
+            try {
+                using var img = Image.Load(IMAGE.OpenReadStream());
+                using var ms = new MemoryStream();
+                if (img.Height > 720) img.Mutate(x => x.Resize(img.Width, 720));
+                if (img.Width > 668) img.Mutate(x => x.Resize(668, img.Height));
+                await img.SaveAsJpegAsync(ms);
+                Byte[] bytes = ms.ToArray();
+                await _observationService.CreateObservation(NewObservationText,currentUserId,NewObservationTaxonId.Value, bytes, LICENCE);
+                return RedirectToPage("/Public");
+            }
+            catch
+            {
+                return BadRequest("File is not a valid image.");
+            }
         }
 
         await _observationService.CreateObservation(NewObservationText,currentUserId,NewObservationTaxonId.Value);

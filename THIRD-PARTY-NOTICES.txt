@@ -6,5 +6,10 @@ Copyright (c) Six Labors
 Licensed under the Apache License,
 Version 2.0, pursuant to the
 Six Labors Split License.
+
+ASP.NET CORE
+Copyright (c) Microsoft
+
+Licensed under the MIT License
  
 https://github.com/SixLabors/ImageSharp

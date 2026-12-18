@@ -28,6 +28,7 @@
                 <h3>What did you see, @User.Identity?.Name?</h3>
     
                  <form method ="post"
+                 enctype="multipart/form-data"
                 asp-page-handler="Create"
                 asp-route-authorId="@Model.author.Id">
                 
@@ -40,14 +41,15 @@
                 <span asp-validation-for="NewObservationText"></span>
 
                     <select asp-for="NewObservationTaxonId"
-                         asp-items= "Model.TaxonDropDown">
-                    
-                    
-                    <option value="">-- Select an animal --</option>
-
-
+                        asp-items= "Model.TaxonDropDown">
+                        <option value="">-- Select an animal --</option>
                     </select>
-
+                <input type="file" asp-for="IMAGE"/>
+                <br />
+                <select asp-for="LICENCE" asp-items="Model.Licences">
+                    <option value="">-- Select a Licence --</option>
+                </select>
+                <br />
                     <span asp-validation-for="NewObservationTaxonId"></span>
                        
                         <input type="submit" value="Share" />
@@ -78,6 +80,12 @@
                                 </a>
                             </strong>
                             @ob.Text
+                            <img src="/Image/GetImage?id=@ob.Id" alt="Observation image" onerror="this.style.display='none';" />
+                            <br />
+                            @if (@ob.Licence != null)
+                        {
+                            <text>Licence: @ob.Licence</text>
+                        }
                             <small><em>&mdash; </em>@ob.Timestamp</small>
                             <a asp-page="/Details"
                                 asp-route-id="@ob.Id">

@@ -82,7 +82,7 @@ public static class DbInitializer
             Author = author1,
             Taxon = taxon2,
             ImgBytes = jpegBytes,
-            Licence = "test"
+            Licence = "CC"
         };
 
         var observation2 = new Observation
@@ -91,7 +91,7 @@ public static class DbInitializer
             TimeStamp = DateTime.Now,
             Author = author2,
             Taxon = taxon1,
-            Licence = "test"
+            Licence = "CC"
         };
 
         context.Observations.AddRange(
