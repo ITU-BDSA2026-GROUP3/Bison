@@ -137,7 +137,7 @@
                         <p>
                             <strong>
                                 <a asp-page="/UserTimeline"
-                                    asp-route-author="@prop.AuthorName">
+                                    asp-route-authorId="@prop.AuthorId">
                                     <strong>@prop.AuthorName</strong>
                                 </a>
                             </strong>
@@ -155,20 +155,12 @@
                     </li>
                 }
             </ul>
-            <div class="list-group">
-                @foreach (var post in Model.Proposals)
-                {
-                    <div class="list-group-item">
-                        <p class="mb-0">@post.Text</p>
-                    </div>
-                }
-            </div>
         }
         <nav aria-label="User timeline pagination">
             @if (Model.HasPreviousPage)
             {
                 <a asp-page="/UserTimeline"
-                    asp-route-author="@Model.author.Id"
+                    asp-route-authorId="@Model.author.Id"
                     asp-route-page="@(Model.CurrentPage - 1)">
                     Previous
                 </a>
@@ -177,7 +169,7 @@
             @if (Model.HasNextPage)
             {
                 <a asp-page="/UserTimeline"
-                    asp-route-author="@Model.author.Id"
+                    asp-route-authorId="@Model.author.Id"
                     asp-route-page="@(Model.CurrentPage + 1)">
                     Next
                 </a>

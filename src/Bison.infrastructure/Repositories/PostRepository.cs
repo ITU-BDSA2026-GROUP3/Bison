@@ -1,15 +1,6 @@
 ﻿using Bison.Core.domain_model;
 using Bison.infrastructure.DTOs;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Xml.Linq;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace Bison.infrastructure.Repositories
 {
@@ -220,7 +211,7 @@ namespace Bison.infrastructure.Repositories
             var query = _bisonContext.Comments
                 .Include(comment => comment.Author)
                 .Include(comment => comment.Observation)
-                .Where(comment => comment.Observation.Id == obsID && !comment.IsDeleted);
+                .Where(comment => comment.Observation.Id == obsID && !comment.IsDeleted && comment.Author != null);
             // Execute the query and store the results
             var QueryResult = await query.ToListAsync();
 
@@ -230,8 +221,8 @@ namespace Bison.infrastructure.Repositories
                 CommentDto dto = new CommentDto
                 {
                     obsId = comment.Observation.Id,
-                    AuthorId = comment.Author.Id,
-                    AuthorName = comment.Author.UserName,
+                    AuthorId = comment.Author?.Id ?? "",
+                    AuthorName = comment.Author?.UserName ?? "deleted user",
                     Text = comment.Text,
                     Timestamp = comment.TimeStamp.ToString("MM/dd/yy H:mm:ss"),
                 };
@@ -247,7 +238,7 @@ namespace Bison.infrastructure.Repositories
             var query = _bisonContext.Comments
                 .Include(comment => comment.Author)
                 .Include(comment => comment.Observation)
-                .Where(comment => comment.Author.Id == authorID && !comment.IsDeleted);
+                .Where(comment => comment.Author.Id == authorID && !comment.IsDeleted && comment.Author != null);
             // Execute the query and store the results
             var QueryResult = await query.ToListAsync();
 
@@ -257,8 +248,8 @@ namespace Bison.infrastructure.Repositories
                 CommentDto dto = new CommentDto
                 {
                     obsId = comment.Observation.Id,
-                    AuthorId = comment.Author.Id,
-                    AuthorName = comment.Author.UserName,
+                    AuthorId = comment.Author?.Id ?? "",
+                    AuthorName = comment.Author?.UserName ?? "deleted user",
                     Text = comment.Text,
                     Timestamp = comment.TimeStamp.ToString("MM/dd/yy H:mm:ss"),
                 };
@@ -305,7 +296,7 @@ namespace Bison.infrastructure.Repositories
                 .Include(proposal => proposal.Author)
                 .Include(proposal => proposal.Observation)
                 .Include(proposal => proposal.Taxon)
-                .Where(proposal => proposal.Observation.Id == obsID && !proposal.IsDeleted);
+                .Where(proposal => proposal.Observation.Id == obsID && !proposal.IsDeleted && proposal.Author != null);
             // Execute the query and store the results
             var QueryResult = await query.ToListAsync();
             List<ProposalDto> proposals = new List<ProposalDto>();
@@ -313,8 +304,8 @@ namespace Bison.infrastructure.Repositories
             {
                 ProposalDto dto = new ProposalDto
                 {
-                    AuthorName = proposal.Author.UserName,
-                    AuthorId = proposal.Author.Id,
+                    AuthorId = proposal.Author?.Id ?? "",
+                    AuthorName = proposal.Author?.UserName ?? "deleted user",
                     obsId = obsID,
                     Text = proposal.Text,
                     Timestamp = proposal.TimeStamp.ToString("MM/dd/yy H:mm:ss"),
@@ -335,7 +326,7 @@ namespace Bison.infrastructure.Repositories
                 .Include(proposal => proposal.Author)
                 .Include(proposal => proposal.Observation)
                 .Include(proposal => proposal.Taxon)
-                .Where(proposal => proposal.Author.Id == authorID && !proposal.IsDeleted);
+                .Where(proposal => proposal.Author.Id == authorID && !proposal.IsDeleted && proposal.Author != null);
             // Execute the query and store the results
             var QueryResult = await query.ToListAsync();
             List<ProposalDto> proposals = new List<ProposalDto>();

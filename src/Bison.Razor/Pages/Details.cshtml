@@ -13,7 +13,7 @@
        <p>
         <strong>Author:</strong>
         <a asp-page="/UserTimeline"
-        asp-route-author="@Model.Observation.AuthorName">
+        asp-route-authorId="@Model.Observation.AuthorId">
         @Model.Observation.AuthorName
         </a>
        </p>
@@ -60,7 +60,7 @@
                         <p>
                             <strong>
                                 <a asp-page="/UserTimeline"
-                                    asp-route-author="@comment.AuthorName">
+                                    asp-route-authorId="@comment.AuthorId">
                                     @comment.AuthorName
                                 </a>
                             </strong>
@@ -123,7 +123,7 @@
                         <p>
                             <strong>
                                 <a asp-page="/UserTimeline"
-                                    asp-route-author="@proposal.AuthorName">
+                                    asp-route-authorId="@proposal.AuthorId">
                                     @proposal.AuthorName
                                 </a>
                             </strong>
