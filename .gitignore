@@ -3,6 +3,9 @@
 
 # except for these (more exceptions are added as needed)
 !.gitignore
+!Licence.txt
+!Apache-2.0.txt
+!THIRD-PARTY-NOTICES.txt
 !README.md
 !*.cs
 !*.sln

@@ -12,10 +12,10 @@ namespace Bison.Razor.Pages;
 
 public class PublicModel : PageModel
 {
-    private const int PageSize = 32;
+    /*private const int PageSize = 32;
     private readonly IObservationService _observationService;
     private readonly ITaxonomyService _taxonomyService;
-    public List<ObservationDto> Observations { get; private set; } = new();
+    public List<ObservationDto> Observations { get; private set; } = new();*/
 
     //The text that is entered by the user
     [BindProperty]
@@ -45,10 +45,19 @@ public class PublicModel : PageModel
             new() { Value = "CC BY-NC-ND", Text = "CC BY-NC-ND" }
         };
 
+    private const int PageSize = 32;
+    private readonly IObservationService _observationService;
+    private readonly ITaxonomyService _taxonomyService;
+    
+        public List<ObservationDto> Observations{get; private set; } = new();
+    //private readonly ILogger<PublicModel> _logger;
+
+
     public PublicModel(IObservationService observationService, ITaxonomyService taxonomyService)
     {
         _observationService = observationService;
         _taxonomyService = taxonomyService;
+        //_logger = logger;
     }
 
     public int CurrentPage {get; private set; } = 1;

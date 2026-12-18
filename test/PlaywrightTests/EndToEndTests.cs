@@ -4,7 +4,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework.Internal;
+using System.Reflection.Emit;
 using System.Text.RegularExpressions;
+using static System.Formats.Asn1.AsnWriter;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
+using System.IO;
 
 
 namespace PlaywrightTests
@@ -170,10 +175,12 @@ namespace PlaywrightTests
 
             await Page.GetByRole(AriaRole.Link, new(){Name = "Register"}).ClickAsync();
 
+    
             await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username" }).FillAsync("TestUser");
-
+            
             await Page.GetByRole(AriaRole.Textbox, new() { Name = "Email" }).FillAsync("test@testmail.mail");
 
+          
             await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true }).FillAsync("pAsSwOrD_123");
 
             await Page.GetByRole(AriaRole.Textbox, new() { Name = "Confirm Password",Exact = true}).FillAsync("pAsSwOrD_123");
@@ -181,7 +188,7 @@ namespace PlaywrightTests
             await Page.GetByRole(AriaRole.Button, new(){Name = "Register"}).ClickAsync();
             await Page.GetByRole(AriaRole.Link, new() { Name = "Click here to confirm your" }).ClickAsync();
 
-
+        
             // Login portion
             await Page.GetByRole(AriaRole.Link, new(){Name = "Login"}).ClickAsync();
 
@@ -213,6 +220,189 @@ namespace PlaywrightTests
             await Expect(Page.GetByText("I saw mommy kissing Santa Claus")).ToHaveCountAsync(0);
         }
 
+        [Test]
+        public async Task CreateObservationWithPictureTest()
+        {
+            //Register a test user, in this 
+            await Page.GotoAsync(uri +"/obs");
+
+            
+            
+        await Page.GetByRole(AriaRole.Link, new() {Name = "Register"}).ClickAsync();
+//Change from here
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Email"}).FillAsync("picturetest@testmail.com");
+
+            await Page.GetByRole(AriaRole.Textbox, new() {Name = "Password", Exact = true}).FillAsync("pAsSwOrD_123");
+
+            await Page.GetByRole(AriaRole.Textbox, new() { Name ="Confirm Password"}).FillAsync("pAsSwOrD_123");
+
+            await Page.GetByRole(AriaRole.Textbox, new() {Name = "Username"}).FillAsync("PictureTest");
+
+//To here
+            await Page.GetByRole(AriaRole.Button,new() {Name = "Register"}).ClickAsync();
+
+              //New lines,2
+            //await Page.GetByRole(AriaRole.Link, new() {Name = "Register"}).ClickAsync();
+            //await Expect(Page).ToHaveURLAsync(new Regex(".*/Identity/Account/Register"));
+            //Till here, New line,2
+
+            //Confirm account
+            await Page.GetByRole(AriaRole.Link, new(){Name = "Click here to confirm your account"}).ClickAsync();
+
+            //Log in
+
+            await Page.GetByRole(AriaRole.Link, new() {Name = "Login"}).ClickAsync();
+
+            //Corrected the AriaRole, here
+
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Username/Email"}).FillAsync("picturetest@testmail.com");
+
+            await Page.GetByRole(AriaRole.Textbox, new() { Name = "Password", Exact = true}).FillAsync("pAsSwOrD_123");
+            //Till here
+            
+            await Page.GetByRole(AriaRole.Button, new(){Name = "Log in"}).ClickAsync();
+
+            // Verify that we are on public observations
+
+            await Expect(Page).ToHaveURLAsync(new Regex(".*/obs"));
+
+            //Enter description for observation
+            string observationText= "I spotted a heron near IT-University of Copenhagen - Playwright test";
+
+            await Page.Locator("#NewObservationText").FillAsync(observationText);
+
+            //Select an animal
+            await Page.Locator("#NewObservationTaxonId").SelectOptionAsync(new SelectOptionValue{Label = "Heron"});
+
+            //Prepare a small valid PNG image in memory
+            byte[] imageBytes;
+
+            using (var image = new Image<Rgba32>(100, 100, new Rgba32(0, 128, 0, 255)))
+            using (var stream = new MemoryStream())
+            {
+                await image.SaveAsPngAsync(stream);
+                imageBytes = stream.ToArray();
+            }
+            
+            /* = Convert.FromBase64String(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADU1EQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
+            );*/
+           
+           /* {
+                0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A,
+                0x00,0x00,0x00,0x0D,0x49,0x48,0x44,0x52,
+                0x00,0x00,0x00,0x01,0x00,0x00,0x00,0x01,
+                0x08, 0x02,0x00,0x00,0x00,0x90,0x77,0x53,
+                0xDE,0x00,0x00,0x00,0x0D,0x49,0x44,0x41,
+                0x54,0x78,0x9C,0x63,0xF8,0xCF,0xC0,0x00,
+                0x00,0x03,0x01,0x01,0x00,0xC9,0xFE,0x92,
+                0xEF,0x00,0x00,0x00,0x00,0x49,0x45,0x4E,
+                0x44,0xAE,0x42,0x60,0x82
+
+            };*/
+
+            //Upload the picture
+            await Page.Locator("#IMAGE").SetInputFilesAsync(new FilePayload{Name = "heron.png", MimeType="image/png", Buffer= imageBytes});
+
+            //Select image license
+            await Page.Locator("#LICENCE").SelectOptionAsync(new SelectOptionValue{Label = "CC BY"});
+            
+            var imageResponses = new List<Task<string>>();
+
+            Page.Response += (_,response) =>
+            {
+                if(response.Url.Contains("/Image/GetImage"))
+                {
+                    imageResponses.Add(GetImageResponseInfoAsync(response));
+                }
+            };
+
+            async Task<string> GetImageResponseInfoAsync(IResponse response)
+            {
+                var body = await response.BodyAsync();
+
+                var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(body));
+
+                return $"{response.Url} | HTTP {response.Status}, Bytes: {body.Length}, SHA256: {hash}";}
+
+            await Page.GetByRole(AriaRole.Button, new() { Name = "Share"}).ClickAsync();
+
+            //Verify that observation was created
+            await Expect(Page).ToHaveURLAsync(new Regex(".*/obs"));
+
+            Console.WriteLine("Current URL: " + Page.Url);
+
+            Console.WriteLine("PAGE CONTENT:");
+            Console.WriteLine(await Page.Locator("body").InnerTextAsync());
+
+            await Page.ScreenshotAsync(new()
+            {
+                Path = "observation-after-submit.png", FullPage = true
+            });
+
+            var observation = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = observationText});
+
+            await Expect(observation).ToHaveCountAsync(1);
+
+            await Expect(observation).ToContainTextAsync("Licence: CC BY");
+
+            var uploadedImage = observation.GetByAltText("Observation image");
+
+ var imageInfo = await uploadedImage.EvaluateAsync<string>(
+                @"async img => {
+                const result = {
+                url: img.src,
+                complete: img.complete,
+                naturalWidth: img.naturalWidth,
+                naturalHeight: img.naturalHeight};
+                
+                try {
+                    await img.decode();
+                    result.elementDecode = 'SUCCESS';
+                } catch (e){
+                result.elementDecode = 'FAILED: ' + e.message;
+                }
+
+                try {
+                const response = await fetch(img.src);
+                const blob = await response.blob();
+                
+                result.status = response.status;
+                result.contentType= response.headers.get('content-type');
+                result.bytes = blob.size;
+
+                const bitmap = await createImageBitmap(blob);
+                result.blobDecode = 'SUCCESS: ' +
+                bitmap.width + 'x' + bitmap.height;
+                bitmap.close();
+                }
+
+                catch(e){
+                result.blobDecode = 'FAILED: ' + e.message;
+                }
+
+                return JSON.stringify(result);
+                }"
+            );
+
+            Console.WriteLine("IMAGE DIAGNOSTICS: " + imageInfo);
+
+            var responseResults = await Task.WhenAll(imageResponses);
+
+            Console.WriteLine("IMAGE HTTP RESPONSES: ");
+
+            foreach (var response in responseResults)
+            {
+                Console.WriteLine(response);
+            }
+
+            await Expect(uploadedImage).ToBeVisibleAsync();
+
+            int imageWidth = await uploadedImage.EvaluateAsync<int>("img => img.naturalWidth");
+
+            Assert.That(imageWidth, Is.GreaterThan(0), "The uploaded image should load successfully.");
+            
+        }
 
         [Test]
         public async Task CreateCommentTest()
