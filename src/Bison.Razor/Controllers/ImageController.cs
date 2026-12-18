@@ -45,4 +45,5 @@ public class ImageController : Controller
             _logger.LogError(ex, "Failed to load image for observation {ObservationId}", id);
             return StatusCode(500);
         }
+    }
 }
