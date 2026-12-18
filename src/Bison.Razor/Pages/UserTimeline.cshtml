@@ -164,21 +164,41 @@
                 }
             </ul>
         }
-        <nav aria-label="User timeline pagination">
+        <nav aria-label="User timeline pagination" class="my-4">
             @if (Model.HasPreviousPage)
             {
                 <a asp-page="/UserTimeline"
-                    asp-route-authorId="@Model.author.Id"
-                    asp-route-page="@(Model.CurrentPage - 1)">
+                asp-route-authorId="@Model.author.Id"
+                asp-route-page="@(Model.CurrentPage - 1)"
+                class="btn btn-outline-primary">
                     Previous
                 </a>
             }
-            <span>Page @Model.CurrentPage</span>
+
+            @for (int pageNumber = 1; pageNumber <= Model.CurrentPage; pageNumber++)
+            {
+                <a asp-page="/UserTimeline"
+                asp-route-authorId="@Model.author.Id"
+                asp-route-page="@pageNumber"
+                class="btn @(pageNumber == Model.CurrentPage ? "btn-primary" : "btn-outline-primary")"
+                aria-current="@(pageNumber == Model.CurrentPage ? "page" : null)">
+                    @pageNumber
+                </a>
+            }
+
             @if (Model.HasNextPage)
             {
                 <a asp-page="/UserTimeline"
-                    asp-route-authorId="@Model.author.Id"
-                    asp-route-page="@(Model.CurrentPage + 1)">
+                asp-route-authorId="@Model.author.Id"
+                asp-route-page="@(Model.CurrentPage + 1)"
+                class="btn btn-outline-primary">
+                    @(Model.CurrentPage + 1)
+                </a>
+
+                <a asp-page="/UserTimeline"
+                asp-route-authorId="@Model.author.Id"
+                asp-route-page="@(Model.CurrentPage + 1)"
+                class="btn btn-outline-primary">
                     Next
                 </a>
             }
