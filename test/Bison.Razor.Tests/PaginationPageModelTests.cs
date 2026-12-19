@@ -15,11 +15,12 @@ public class PaginationPageModelTests
         FakeObservationService observationService = new();
         FakeTaxonomyService taxonomyService = new();
         PublicModel model = new(observationService, taxonomyService);
-
+    
         await model.OnGetAsync(2);
-
+    
         Assert.Equal(2, model.CurrentPage);
-        Assert.Equal(2, observationService.RequestedPublicPage);
+        Assert.Equal(new[] { 2, 3 }, observationService.RequestedPublicPages);
+        Assert.False(model.HasNextPage);
     }
 
     [Theory]
@@ -34,7 +35,8 @@ public class PaginationPageModelTests
         await model.OnGetAsync(page);
 
         Assert.Equal(1, model.CurrentPage);
-        Assert.Equal(1, observationService.RequestedPublicPage);
+        Assert.Equal(new[] { 1, 2 }, observationService.RequestedPublicPages);
+        Assert.False(model.HasNextPage);
     }
 
     [Fact]
@@ -98,7 +100,7 @@ public class PaginationPageModelTests
         }
         
 
-        public int RequestedPublicPage { get; private set; }
+        public List<int> RequestedPublicPages { get; } = new();
 
         public string RequestedAuthor { get; private set; }
 
@@ -107,7 +109,7 @@ public class PaginationPageModelTests
 
         public Task<List<ObservationDto>> GetObservations(int page = 1)
         {
-            RequestedPublicPage = page;
+            RequestedPublicPages.Add(page);
 
             return Task.FromResult(new List<ObservationDto>());
         }
