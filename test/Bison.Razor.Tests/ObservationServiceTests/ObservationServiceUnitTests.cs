@@ -198,7 +198,7 @@ public class ObservationServiceUnitTests : IDisposable
     public async Task GetObservationsReturnsFirstPage()
     {
         //Arrange
-        var observations = Enumerable.Range(1, 64)
+        var observations = Enumerable.Range(1, 60)
             .Select(id => new ObservationDto
             {
                 Id = id,
@@ -216,8 +216,8 @@ public class ObservationServiceUnitTests : IDisposable
         var records = await service.GetObservations(1);
 
         //Assert
-        Assert.Equal(32, records.Count);
-        Assert.Equal(Enumerable.Range(1, 32), records.Select(o => o.Id));
+        Assert.Equal(10, records.Count);
+        Assert.Equal(Enumerable.Range(1, 10), records.Select(o => o.Id));
     }
 
     [Fact]
