@@ -103,16 +103,16 @@
     <nav aria-label="Public timeline pagination">
         @if (Model.HasPreviousPage)
         {
-            <a asp-page="/Public"
-                asp-route-page="@(Model.CurrentPage - 1)">
+            <a href="@($"/obs?page={Model.CurrentPage - 1}&taxonId={Model.TaxonFilter}")">
                 Previous
             </a>
         }
+
         <span>Page @Model.CurrentPage</span>
+
         @if (Model.HasNextPage)
         {
-            <a asp-page="/Public"
-                asp-route-page="@(Model.CurrentPage + 1)">
+            <a href="@($"/obs?page={Model.CurrentPage + 1}&taxonId={Model.TaxonFilter}")">
                 Next
             </a>
         }
