@@ -48,6 +48,44 @@ namespace PlaywrightTests
         }
 
         [Test]
+        public async Task PaginationTest()
+        {
+            // some slight setup
+            Author author = new Author {UserName= "test" };
+            Taxon taxon = new Taxon { Name = "testTaxon"};
+            for (int i = 1; i < 32; i++)
+            {
+                _context.Add(new Observation { Author = author, Taxon = taxon, Text = "obs nr: " + i, TimeStamp = DateTime.UtcNow });
+            }
+            _context.SaveChanges();
+
+            await Page.GotoAsync(uri + "/obs");
+
+            await Expect(Page.GetByText("Page 1")).ToHaveCountAsync(1);
+
+            await Expect(Page.GetByText("I saw a heron near the lake")).ToHaveCountAsync(1);
+
+            await Expect(Page.GetByText("obs nr: 12")).ToHaveCountAsync(0);
+
+            await Page.GetByRole(AriaRole.Link, new(){Name = "Next"}).ClickAsync();
+
+            await Expect(Page.GetByText("Page 2")).ToHaveCountAsync(1);
+
+            await Expect(Page.GetByText("I saw a heron near the lake")).ToHaveCountAsync(0);
+
+            await Expect(Page.GetByText("obs nr: 12")).ToHaveCountAsync(1);
+
+            await Page.GetByRole(AriaRole.Link, new(){Name = "Previous"}).ClickAsync();
+
+            await Expect(Page.GetByText("Page 1")).ToHaveCountAsync(1);
+
+            await Expect(Page.GetByText("I saw a heron near the lake")).ToHaveCountAsync(1);
+
+            await Expect(Page.GetByText("obs nr: 12")).ToHaveCountAsync(0);
+
+        }
+
+        [Test]
         [TestCase("test@testmail.mail")]
         [TestCase("TestUser")]
         public async Task RegistrationAndLoginTest(string UsernameOrEmail)
