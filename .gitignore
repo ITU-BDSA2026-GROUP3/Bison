@@ -8,8 +8,8 @@
 !THIRD-PARTY-NOTICES.txt
 !MIT.txt
 !README.md
-!diagrams/
-!diagrams/**
+!docs/
+!docs/**
 !*.cs
 !*.sln
 !Bison.CLI.csproj
