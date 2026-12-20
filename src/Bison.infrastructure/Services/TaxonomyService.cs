@@ -13,7 +13,10 @@ public class TaxonomyService : ITaxonomyService
     {
         _TaxonRepository = taxonRepository;
     }
-
+    /// <summary>
+    /// gets all taxons
+    /// </summary>
+    /// <returns>List of taxons</returns>
     public async Task<List<TaxonDto>> GetTaxons()
     {
         var repoQueryResult = await _TaxonRepository.getAllTaxons();

@@ -23,7 +23,15 @@ public class ObservationService : IObservationService
         _AuthorRepository = authorRepository;
         _TaxonRepository = taxonRepository;
     }
-    
+    /// <summary>
+    /// creates a observation
+    /// </summary>
+    /// <param name="text"></param>
+    /// <param name="authorID"></param>
+    /// <param name="taxonID"></param>
+    /// <returns>ID of the observation that was made</returns>
+    /// <exception cref="ArgumentException"></exception>
+    /// <exception cref="InvalidOperationException"></exception>
     public async Task<List<int>> CreateObservation(string text, string authorID, int taxonID)
     {
         if (string.IsNullOrWhiteSpace(text)){
@@ -112,7 +120,11 @@ public class ObservationService : IObservationService
 
         return await _PostRepository.CreateObservations(new List<ObservationDto> {observation});
     }
-
+    /// <summary>
+    /// gets observations from page x (default is 1)
+    /// </summary>
+    /// <param name="page"></param>
+    /// <returns>List of observations</returns>
     public async Task<List<ObservationDto>> GetObservations(int page = 1)
     {
 
@@ -124,6 +136,12 @@ public class ObservationService : IObservationService
             .Take(PageSize)
             .ToList();
     }
+    /// <summary>
+    /// gets observations from author on page x (default is 1)
+    /// </summary>
+    /// <param name="authorId"></param>
+    /// <param name="page"></param>
+    /// <returns>List of observations</returns>
     public async Task<List<ObservationDto>> GetObservationsFromAuthor(string authorId, int page = 1)
     {
         int validPage = Math.Max(page, 1);
@@ -134,7 +152,12 @@ public class ObservationService : IObservationService
             .Take(PageSize)
             .ToList();
     }
-
+    /// <summary>
+    /// gets observations from taxon from page x (default is 1)
+    /// </summary>
+    /// <param name="taxonId"></param>
+    /// <param name="page"></param>
+    /// <returns></returns>
     public async Task<List<ObservationDto>> GetObservationsFromTaxon(int taxonId, int page = 1)
     {
         int validPage = Math.Max(page, 1);
@@ -145,7 +168,11 @@ public class ObservationService : IObservationService
             .Take(PageSize)
             .ToList();
     }
-
+    /// <summary>
+    /// gets observations from its ID
+    /// </summary>
+    /// <param name="observationId"></param>
+    /// <returns>Observation</returns>
     public async Task<ObservationDto?> GetObservationFromId(int observationId)
     {
         var obs = await _PostRepository.ReadSingleObservation(observationId);

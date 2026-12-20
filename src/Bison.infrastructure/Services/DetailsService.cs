@@ -18,6 +18,15 @@ public class DetailsService : IDetailsService
     {
         _PostRepository = postRepository;
     }
+    /// <summary>
+    /// creates a comment
+    /// </summary>
+    /// <param name="text"></param>
+    /// <param name="authorID"></param>
+    /// <param name="observationID"></param>
+    /// <returns>ID of comment</returns>
+    /// <exception cref="ArgumentException"></exception>
+    /// <exception cref="InvalidOperationException"></exception>
     public async Task<List<int>> CreateComment(string text, string authorID, int observationID)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -47,7 +56,16 @@ public class DetailsService : IDetailsService
         return await _PostRepository.CreateComments(
             new List<CommentDto> { comment });
     }
-
+    /// <summary>
+    /// creates a proposal
+    /// </summary>
+    /// <param name="text"></param>
+    /// <param name="authorID"></param>
+    /// <param name="observationID"></param>
+    /// <param name="taxonID"></param>
+    /// <returns>ID of Proposal made</returns>
+    /// <exception cref="ArgumentException"></exception>
+    /// <exception cref="InvalidOperationException"></exception>
     public async Task<List<int>> CreateProposal(string text, string authorID, int observationID, int taxonID)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -77,7 +95,11 @@ public class DetailsService : IDetailsService
         return await _PostRepository.CreateProposals(
             new List<ProposalDto> { proposal });
     }
-
+    /// <summary>
+    /// gets comments from the observation
+    /// </summary>
+    /// <param name="observationId"></param>
+    /// <returns>List of comments</returns>
     public async Task<List<CommentDto>> GetComments(int observationId)
     {
         var repoQueryResult =
@@ -85,7 +107,11 @@ public class DetailsService : IDetailsService
 
         return repoQueryResult;
     }
-
+    /// <summary>
+    /// gets proposals from the observation
+    /// </summary>
+    /// <param name="observationId"></param>
+    /// <returns>List of proposals</returns>
     public async Task<List<ProposalDto>> GetProposals(int observationId)
     {
 
@@ -93,7 +119,11 @@ public class DetailsService : IDetailsService
             await _PostRepository.ReadProposalsFromObs(observationId);
         return repoQueryResult;
     }
-
+    /// <summary>
+    /// gets comments made by author
+    /// </summary>
+    /// <param name="authorId"></param>
+    /// <returns>List of comments made by author</returns>
     public async Task<List<CommentDto>> GetCommentsFromAuthor(string authorId)
     {
         var repoQueryResult =
@@ -103,7 +133,11 @@ public class DetailsService : IDetailsService
         else
             return repoQueryResult;
     }
-
+    /// <summary>
+    /// gets proposals made by the author
+    /// </summary>
+    /// <param name="authorId"></param>
+    /// <returns>List of proposals made by author</returns>
     public async Task<List<ProposalDto>> GetProposalsFromAuthor(string authorId)
     {
         List<ProposalDto> proposals = new List<ProposalDto>();
