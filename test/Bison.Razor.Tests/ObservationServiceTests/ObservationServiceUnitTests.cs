@@ -198,7 +198,7 @@ public class ObservationServiceUnitTests : IDisposable
     public async Task GetObservationsReturnsFirstPage()
     {
         //Arrange
-        var observations = Enumerable.Range(1, 64)
+        var observations = Enumerable.Range(1, 60)
             .Select(id => new ObservationDto
             {
                 Id = id,
@@ -216,15 +216,15 @@ public class ObservationServiceUnitTests : IDisposable
         var records = await service.GetObservations(1);
 
         //Assert
-        Assert.Equal(32, records.Count);
-        Assert.Equal(Enumerable.Range(1, 32), records.Select(o => o.Id));
+        Assert.Equal(10, records.Count);
+        Assert.Equal(Enumerable.Range(1, 10), records.Select(o => o.Id));
     }
 
     [Fact]
     public async Task GetObservationsReturnsSecondPage()
     {
         //Arrange
-        var observations = Enumerable.Range(1, 64)
+        var observations = Enumerable.Range(1, 60)
             .Select(id => new ObservationDto
             {
                 Id = id,
@@ -242,15 +242,15 @@ public class ObservationServiceUnitTests : IDisposable
         var records = await service.GetObservations(2);
 
         //Assert
-        Assert.Equal(32, records.Count);
-        Assert.Equal(Enumerable.Range(33, 32), records.Select(o => o.Id));
+        Assert.Equal(10, records.Count);
+        Assert.Equal(Enumerable.Range(11, 10), records.Select(o => o.Id));
     }
 
     [Fact]
     public async Task GetObservationsFromAuthorReturnsSecondPage()
     {
         //Arrange
-        var authorObservations = Enumerable.Range(1, 64)
+        var authorObservations = Enumerable.Range(1, 60)
             .Select(id => new ObservationDto
             {
                 Id = id,
@@ -261,7 +261,7 @@ public class ObservationServiceUnitTests : IDisposable
                 Timestamp = DateTime.Now.ToString("MM/dd/yy H:mm:ss")
             });
 
-        var otherAuthorObservations = Enumerable.Range(65, 10)
+        var otherAuthorObservations = Enumerable.Range(61, 10)
             .Select(id => new ObservationDto
             {
                 Id = id,
@@ -279,8 +279,8 @@ public class ObservationServiceUnitTests : IDisposable
         var records = await service.GetObservationsFromAuthor("author-1", 2);
 
         //Assert
-        Assert.Equal(32, records.Count);
-        Assert.Equal(Enumerable.Range(33, 32), records.Select(o => o.Id));
+        Assert.Equal(10, records.Count);
+        Assert.Equal(Enumerable.Range(11, 10), records.Select(o => o.Id));
         Assert.All(records, observation =>
             Assert.Equal("author-1", observation.AuthorId));
     }

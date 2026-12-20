@@ -44,8 +44,6 @@ public class PublicModel : PageModel
             new() { Value = "CC BY-NC-SA", Text = "CC BY-NC-SA" },
             new() { Value = "CC BY-NC-ND", Text = "CC BY-NC-ND" }
         };
-
-    private const int PageSize = 32;
     private readonly IObservationService _observationService;
     private readonly ITaxonomyService _taxonomyService;
     
@@ -64,7 +62,7 @@ public class PublicModel : PageModel
 
     public bool HasPreviousPage => CurrentPage > 1;
 
-    public bool HasNextPage => Observations.Count == PageSize;
+    public bool HasNextPage { get; private set; }
     [BindProperty(SupportsGet = true, Name = "taxonId")]
     public int TaxonFilter {get; set;} = 0;
 
@@ -129,39 +127,41 @@ public class PublicModel : PageModel
         await LoadPageDataAsync(page);
 
         return Page();
-       /* CurrentPage = Math.Max(page, 1);
-        var taxons = await _taxonRepository.getAllTaxons();
-        TaxonFilter = Math.Max(TaxonFilter, 0);
-        TaxonDropDown = new SelectList(taxons, "Id", "Name", TaxonFilter);
-
-        if(TaxonFilter != 0 && TaxonFilter < taxons.Count()+1) Observations = await _observationService.GetObservationsFromTaxon(TaxonFilter, CurrentPage);
-        else Observations = await _observationService.GetObservations(CurrentPage);
-        return Page();*/
     }
 
     private async Task LoadPageDataAsync(int page)
     {
-        CurrentPage = Math.Max(page,1);
+        CurrentPage = Math.Max(page, 1);
 
         var taxons = await _taxonomyService.GetTaxons();
 
-        TaxonFilter = Math.Max(TaxonFilter,0);
+        TaxonFilter = Math.Max(TaxonFilter, 0);
 
-        if(TaxonFilter !=0 && !taxons.Any(t => t.Id == TaxonFilter))
+        if (TaxonFilter != 0 && !taxons.Any(t => t.Id == TaxonFilter))
         {
             TaxonFilter = 0;
         }
 
         TaxonDropDown = new SelectList(taxons, "Id", "Name", TaxonFilter);
 
-        if(TaxonFilter != 0)
+        if (TaxonFilter != 0)
         {
-            Observations = await _observationService.GetObservationsFromTaxon(TaxonFilter,CurrentPage);
+            Observations = await _observationService.GetObservationsFromTaxon(
+                TaxonFilter, CurrentPage);
 
+            var nextPage = await _observationService.GetObservationsFromTaxon(
+                TaxonFilter, CurrentPage + 1);
+
+            HasNextPage = nextPage.Any();
         }
         else
         {
             Observations = await _observationService.GetObservations(CurrentPage);
+
+            var nextPage = await _observationService.GetObservations(
+                CurrentPage + 1);
+
+            HasNextPage = nextPage.Any();
         }
     }
 }

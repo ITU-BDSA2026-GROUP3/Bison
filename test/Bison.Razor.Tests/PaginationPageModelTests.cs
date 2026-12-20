@@ -1,10 +1,6 @@
-using Bison.Core.domain_model;
 using Bison.infrastructure.DTOs;
 using Bison.Razor.Pages;
 using Bison.infrastructure.Repositories;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-
 namespace Bison.Razor.Tests;
 
 public class PaginationPageModelTests
@@ -15,11 +11,12 @@ public class PaginationPageModelTests
         FakeObservationService observationService = new();
         FakeTaxonomyService taxonomyService = new();
         PublicModel model = new(observationService, taxonomyService);
-
+    
         await model.OnGetAsync(2);
-
+    
         Assert.Equal(2, model.CurrentPage);
-        Assert.Equal(2, observationService.RequestedPublicPage);
+        Assert.Equal(new[] { 2, 3 }, observationService.RequestedPublicPages);
+        Assert.False(model.HasNextPage);
     }
 
     [Theory]
@@ -34,7 +31,8 @@ public class PaginationPageModelTests
         await model.OnGetAsync(page);
 
         Assert.Equal(1, model.CurrentPage);
-        Assert.Equal(1, observationService.RequestedPublicPage);
+        Assert.Equal(new[] { 1, 2 }, observationService.RequestedPublicPages);
+        Assert.False(model.HasNextPage);
     }
 
     [Fact]
@@ -79,26 +77,9 @@ public class PaginationPageModelTests
             return Task.FromResult(new List<int>());
             
         }
-
-        public Task<List<int>> CreateComment(
-            string text,
-            string authorID,
-            int observationID)
-        {
-            return Task.FromResult(new List<int>());
-        }
-
-        public Task<List<int>> CreateProposal(
-            string text,
-            string authorID,
-            int observationID,
-            int taxonID)
-        {
-            return Task.FromResult(new List<int>());
-        }
         
 
-        public int RequestedPublicPage { get; private set; }
+        public List<int> RequestedPublicPages { get; } = new();
 
         public string RequestedAuthor { get; private set; }
 
@@ -107,7 +88,7 @@ public class PaginationPageModelTests
 
         public Task<List<ObservationDto>> GetObservations(int page = 1)
         {
-            RequestedPublicPage = page;
+            RequestedPublicPages.Add(page);
 
             return Task.FromResult(new List<ObservationDto>());
         }
@@ -120,10 +101,6 @@ public class PaginationPageModelTests
             return Task.FromResult(new List<ObservationDto>());
         }
 
-        public Task<List<CommentDto>> GetComments(int observationId)
-        {
-            return Task.FromResult(new List<CommentDto>());
-        }
 
         public Task<List<ObservationDto>> GetObservationsFromTaxon(int taxonId, int page = 1)
         {
@@ -138,20 +115,6 @@ public class PaginationPageModelTests
             throw new NotImplementedException();
         }
 
-        public Task<List<ProposalDto>> GetProposals(int observationId)
-        {
-            throw new NotImplementedException();
-        }
-
-        public Task<AuthorDto?> GetAuthor(string authorId)
-        {
-            return Task.FromResult(new AuthorDto {Id = authorId});
-        }
-
-        public Task ForgetUser(string authorId, bool keepObservations)
-        {
-            return Task.CompletedTask;
-        }
 
         public Task<List<int>> CreateObservation(string text, string authorID, int taxonID, byte[] imgbytes)
         {
@@ -163,21 +126,6 @@ public class PaginationPageModelTests
         {
             return Task.FromResult(new List<int>());
             
-        }
-
-        public Task<List<CommentDto>> GetCommentsFromAuthor(string authorId)
-        {
-            return Task.FromResult(new List<CommentDto>());
-        }
-
-        public Task<List<ProposalDto>> GetProposalsFromAuthor(string authorId)
-        {
-            return Task.FromResult(new List<ProposalDto>());
-        }
-
-        public Task<List<AuthorDto?>> GetAuthorsFromSearch(string search)
-        {
-            throw new NotImplementedException();
         }
     }
 

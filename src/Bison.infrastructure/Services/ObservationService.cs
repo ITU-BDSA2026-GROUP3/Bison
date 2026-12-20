@@ -15,6 +15,8 @@ public class ObservationService : IObservationService
     private readonly IPostRepository _PostRepository;
     private readonly IAuthorRepository _AuthorRepository;
     private readonly ITaxonRepository _TaxonRepository;
+    private const int PageSize = 10;
+    // These would normally be loaded from a database for example
     public ObservationService(IPostRepository postRepository, IAuthorRepository authorRepository, ITaxonRepository taxonRepository)
     {
         _PostRepository = postRepository;
@@ -110,10 +112,6 @@ public class ObservationService : IObservationService
 
         return await _PostRepository.CreateObservations(new List<ObservationDto> {observation});
     }
-
-    private const int PageSize = 32;
-    // These would normally be loaded from a database for example
-
 
     public async Task<List<ObservationDto>> GetObservations(int page = 1)
     {
