@@ -26,7 +26,11 @@ public class ImageController : Controller
         if (obs?.ImgBytes == null) return NotFound();
         return File(obs.ImgBytes, "image/jpeg");
     }*/
-
+    /// <summary>
+    /// gets the image from a observations ID
+    /// </summary>
+    /// <param name="id"></param>
+    /// <returns>either image or failurecode</returns>
     [HttpGet]
     public async Task<IActionResult> GetImage(int id)
     {

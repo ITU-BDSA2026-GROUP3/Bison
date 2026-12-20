@@ -12,7 +12,11 @@ public class Program
 
         app.Run();
     }
-
+    /// <summary>
+    /// gets a setup app ready to run
+    /// </summary>
+    /// <param name="args"></param>
+    /// <returns>Webapp</returns>
     public static WebApplication getApp(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
