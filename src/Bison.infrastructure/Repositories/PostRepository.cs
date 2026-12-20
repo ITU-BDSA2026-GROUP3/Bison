@@ -13,7 +13,11 @@ namespace Bison.infrastructure.Repositories
         {
             _bisonContext = bisonContext;
         }
-
+        /// <summary>
+        /// reads observations from authorID
+        /// </summary>
+        /// <param name="authorID"></param>
+        /// <returns>List of observations from author</returns>
         public async Task<List<ObservationDto>> ReadObservations(string authorID)
         {
             // Define the query - with our setup, EF Core translates this to an SQLite query in the background
@@ -44,7 +48,10 @@ namespace Bison.infrastructure.Repositories
 
             return observations;
         }
-        
+        /// <summary>
+        /// reads ALL observations made
+        /// </summary>
+        /// <returns>List of all observations made</returns>
         public async Task<List<ObservationDto>> ReadAllObservations()
         {
             // Define the query - with our setup, EF Core translates this to an SQLite query in the background
@@ -74,7 +81,12 @@ namespace Bison.infrastructure.Repositories
 
             return observations;
         }
-
+        /// <summary>
+        /// deletes all posts made by author if keepPosts is true
+        /// </summary>
+        /// <param name="authorID"></param>
+        /// <param name="keepPosts"></param>
+        /// <returns></returns>
         public async Task HandleForgottenUserPosts(string authorID, bool keepPosts)
         {
             var observations = await _bisonContext.Observations
@@ -123,6 +135,11 @@ namespace Bison.infrastructure.Repositories
             _bisonContext.SaveChanges();
         }
 
+        /// <summary>
+        /// adds observations to the database from a list of observations
+        /// </summary>
+        /// <param name="observations"></param>
+        /// <returns>ids from observations made</returns>
         // Please be aware that if the DTO AuthorName or TaxonName does not exist, they will be saved as null
         public async Task<List<int>> CreateObservations(List<ObservationDto> observations)
         {
@@ -155,6 +172,11 @@ namespace Bison.infrastructure.Repositories
 
             return ids;
         }
+        /// <summary>
+        /// gets a single observation from ID
+        /// </summary>
+        /// <param name="observationID"></param>
+        /// <returns>the observation from id if i exists</returns>
         public async Task<ObservationDto?> ReadSingleObservation(int observationID)
         {
             var query = _bisonContext.Observations
@@ -179,7 +201,11 @@ namespace Bison.infrastructure.Repositories
             };
             return dto;
         }
-
+        /// <summary>
+        /// creates comments from a list of comments
+        /// </summary>
+        /// <param name="comments"></param>
+        /// <returns>the IDs of the comments made</returns>
         public async Task<List<int>> CreateComments(List<CommentDto> comments)
         {
             List<int> ids = new List<int>();
@@ -204,7 +230,11 @@ namespace Bison.infrastructure.Repositories
             _bisonContext.SaveChanges(); // persist the changes in the database
             return ids;
         }
-
+        /// <summary>
+        /// gets all comments on a observation
+        /// </summary>
+        /// <param name="obsID"></param>
+        /// <returns>List of comments on observation</returns>
         public async Task<List<CommentDto>> ReadCommentsFromObs(int obsID)
         {
             // Define the query - with our setup, EF Core translates this to an SQLite query in the background
@@ -232,6 +262,11 @@ namespace Bison.infrastructure.Repositories
 
             return comments;
         }
+        /// <summary>
+        /// reads comments made by author
+        /// </summary>
+        /// <param name="authorID"></param>
+        /// <returns>list of comments from author</returns>
         public async Task<List<CommentDto>> ReadCommentsFromAuthor(string authorID)
         {
             // Define the query - with our setup, EF Core translates this to an SQLite query in the background
@@ -259,6 +294,11 @@ namespace Bison.infrastructure.Repositories
 
             return comments;
         }
+        /// <summary>
+        /// creates proposals from a list of proposals
+        /// </summary>
+        /// <param name="proposals"></param>
+        /// <returns>IDs from created proposals</returns>
         public async Task<List<int>> CreateProposals(List<ProposalDto> proposals)
         {
             List<int> ids = new List<int>();
@@ -288,7 +328,11 @@ namespace Bison.infrastructure.Repositories
             await _bisonContext.SaveChangesAsync(); // persist the changes in the database
             return ids;
         }
-
+        /// <summary>
+        /// reads proposals on observation ID
+        /// </summary>
+        /// <param name="obsID"></param>
+        /// <returns>List of proposals on observation</returns>
         public async Task<List<ProposalDto>> ReadProposalsFromObs(int obsID)
         {
             // Define the query - with our setup, EF Core translates this to an SQLite query in the background
@@ -318,7 +362,11 @@ namespace Bison.infrastructure.Repositories
             }
             return proposals;
         }
-
+        /// <summary>
+        /// reads proposals made by author from ID
+        /// </summary>
+        /// <param name="authorID"></param>
+        /// <returns>List of Proposals</returns>
         public async Task<List<ProposalDto>> ReadProposalsFromAuthor(string authorID)
         {
             // Define the query - with our setup, EF Core translates this to an SQLite query in the background
@@ -348,7 +396,11 @@ namespace Bison.infrastructure.Repositories
             }
             return proposals;
         }
-
+        /// <summary>
+        /// Gets observations on Taxon
+        /// </summary>
+        /// <param name="taxonID"></param>
+        /// <returns>List of observation</returns>
         public async Task<List<ObservationDto>> ReadObservationsFromTaxon(int taxonID)
         {
             var query = _bisonContext.Observations

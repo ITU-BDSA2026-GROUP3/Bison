@@ -12,6 +12,11 @@ namespace Bison.infrastructure.Repositories
         {
             _bisonContext = bisonContext;
         }
+        /// <summary>
+        /// creates Taxons from a list of taxons
+        /// </summary>
+        /// <param name="taxons"></param>
+        /// <returns>IDs on created Taxons</returns>
         public async Task<List<int>> CreateTaxons(List<TaxonDto> taxons)
         {
 
@@ -39,7 +44,11 @@ namespace Bison.infrastructure.Repositories
             }
             return ids;
         }
-
+        /// <summary>
+        /// gets taxon from the ID on the taxon if it exists
+        /// </summary>
+        /// <param name="taxonId"></param>
+        /// <returns>Taxon</returns>
         public async Task<TaxonDto?> getTaxon(int taxonId)
         {
             // Define the query - with our setup, EF Core translates this to an SQLite query in the background
@@ -62,7 +71,10 @@ namespace Bison.infrastructure.Repositories
                 dto.ancestorId = 0;
             return dto;
         }
-
+        /// <summary>
+        /// gets all taxons that exist
+        /// </summary>
+        /// <returns>List of all taxons</returns>
         public async Task<List<TaxonDto>> getAllTaxons()
         {
             var query = _bisonContext.Taxons

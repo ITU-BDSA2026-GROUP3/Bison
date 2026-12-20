@@ -13,7 +13,11 @@ namespace Bison.infrastructure.Repositories
         {
             _bisonContext = bisonContext;
         }
-
+        /// <summary>
+        /// creates authors from a list
+        /// </summary>
+        /// <param name="authors"></param>
+        /// <returns>ids of authors made</returns>
         public async Task<List<string>> CreateAuthors(List<AuthorDto> authors)
         {
             List<string> ids = new List<string>();
@@ -30,7 +34,11 @@ namespace Bison.infrastructure.Repositories
             _bisonContext.SaveChanges(); // persist the changes in the database
             return ids;
         }
-
+        /// <summary>
+        /// gets author from ID
+        /// </summary>
+        /// <param name="authorID"></param>
+        /// <returns>authorDTO</returns>
         public async Task<AuthorDto?> getAuthor(string authorID)
         {
             // Define the query - with our setup, EF Core translates this to an SQLite query in the background
@@ -48,7 +56,11 @@ namespace Bison.infrastructure.Repositories
             };
             return dto;
         }
-
+        /// <summary>
+        /// finds authors from input
+        /// </summary>
+        /// <param name="searchTerm"></param>
+        /// <returns>list of authors found</returns>
         public async Task<List<AuthorDto>> SearchAuthors(string searchTerm)
         {
             List<AuthorDto> authors = new List<AuthorDto>();
@@ -77,8 +89,12 @@ namespace Bison.infrastructure.Repositories
             }
             return authors;
         }
-
-
+        /// <summary>
+        /// flags deletion and removes information for user
+        /// </summary>
+        /// <param name="authorID"></param>
+        /// <returns></returns>
+        /// <exception cref="InvalidOperationException"></exception>
         public async Task AnonymizeAuthor(string authorID)
         {
             var author = await _bisonContext.Users
