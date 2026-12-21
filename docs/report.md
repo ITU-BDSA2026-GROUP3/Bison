@@ -38,10 +38,10 @@ core Identity's IdentityUser. This allows Bison to use the existing
 authentication and user management functionality provided by ASP.NET
 core identity. Authors are associated with their posts and can be
 soft-deleted without immediately removing their records.
-![UML class diagram of the Bison domain model.](/images/DomainModel.png)
+![UML class diagram of the Bison domain model.](images/DomainModel.png)
 
 ## Architecture --- In the small
-![Onion architecture.](/images/onion architecture.png)
+![Onion architecture.](images/onion architecture.png)
 
 Our project uses onion architecture, and our code is separated into 4
 layers, where each layer has no reliance on the outer layers. The
@@ -58,7 +58,7 @@ our pages and their page models that uses the services, as well as the
 main program code that sets up the web API.
 
 ## Architecture of deployed application
-![Deployment diagram.](/images/Deployment diagram.png)
+![Deployment diagram.](images/Deployment diagram.png)
 
 Bison is a client server application deployed using Microsoft Azure App
 Service. Users access the application through their web browsers, which
@@ -73,7 +73,7 @@ introduced, each could have its own database file, requiring a different
 approach to keeping the data consistent.
 
 ## User activities
-![Use Case diagram.](/images/Use case diagram.png)
+![Use Case diagram.](images/Use case diagram.png)
 
 Bison allows users to browse and interact with observations of different
 species. Posts can be viewed either on the main public page, or from an
@@ -105,7 +105,7 @@ the diagram below illustrates how Bison handles a request from an
 unauthenticated user visiting the application's root endpoint.
 
 ![UML sequence diagram showing how Bison handles a request to
-its root endpoint.](/images/SequenceDiagram.png)
+its root endpoint.](images/SequenceDiagram.png)
 
 The process begins when the user's browser sends an HTTPS GET request to
 the root endpoint (/). The server responds with a redirect to /obs,
@@ -159,7 +159,7 @@ to give a better understanding of the development process we have chosen
 to show how our workflows work in the event where we build, test and
 release our application
 
-![.NET Build and Test](/images/NET Build and test.png)
+![.NET Build and Test](images/NET Build and test.png)
 
 The workflow is triggered by pushes to the main branch and pull requests
 targeting main. It sets up .NET 8, restores dependencies, and builds the
@@ -175,7 +175,7 @@ manual trigger through workflow dispatch. The workflow sets up Dotnet 8,
 then builds and publishes Bison.Razor. Then, it uploads the deployment
 artifact before downloading it again, and it then deploys to Azure.
 
-![Release Bison](/images/Release Bison.png)
+![Release Bison](images/Release Bison.png)
 
 The workflow illustrated above sets up Dotnet 8 before restoring
 dependencies for Windows, Linux, and macOS (the operating systems).
@@ -185,7 +185,7 @@ release.
 
 ## Team work
 
-![Project board](/images/Project board.png)
+![Project board](images/Project board.png)
 
 During the development of our application, our group has had to
 implement a variety of features. These features were distributed in
@@ -217,7 +217,7 @@ course managers dedicated admin roles. We would also expand our current
 taxonomy list, by inserting on our own, or translating the given
 taxonomy list into english.
 
-![Issue workflow](/images/Issue workflow.png)
+![Issue workflow](images/Issue workflow.png)
 
 Whenever a change needs to be made to the Bison application the workflow
 follows a similar process.
@@ -299,7 +299,7 @@ These below are steps on how to run the program locally on your PC.
 
     On startup the application creates the SQLite database if it does
     not already exist. It also calls DbInitializer.Initialize() to
-    populate an empty database with default initial data.\
+    populate an empty database with default initial data.
     This includes example users, taxonomic categories, observations,
     comments and proposals. Therefore the public observations should
     display example observations when the application starts with a new
