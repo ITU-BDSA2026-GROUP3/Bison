@@ -1,12 +1,12 @@
 ---
 title: _Bison_ Project Report
 subtitle: ITU BDSA 2026 Group 3
-authors:
-- Waygal Hashemiar waha@itu.dk github: WayArchitecture
-- Rune Jost Jensen rujj@itu.dk github: ThatUrbanGoose
-- Emil Kennet Nørgaard enoe@itu.dk github: Limiumium
-- Jonas Vinding Svendsen jvsv@itu.dk github: jonasfire1
-- Villads Aagaard Kusk vkus@itu.dk github: NondiscriminatoryMeatStick
+author:
+  - "Waygal Hashemiar waha@itu.dk github: WayArchitecture"
+  - "Rune Jost Jensen rujj@itu.dk github: ThatUrbanGoose"
+  - "Emil Kennet Nørgaard enoe@itu.dk github: Limiumium"
+  - "Jonas Vinding Svendsen jvsv@itu.dk github: jonasfire1"
+  - "Villads Aagaard Kusk vkus@itu.dk github: NondiscriminatoryMeatStick"
 numbersections: true
 ---
 
