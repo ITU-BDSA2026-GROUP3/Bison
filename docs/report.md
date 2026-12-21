@@ -168,14 +168,14 @@ cache can be restored. If the cache is available, the existing browser
 installation can be reused. Otherwise, Chromium is installed. Finally,
 the automated tests are executed.
 
-![Build and deploy ASP.Net Core app to Azure Web App -bdsagroup3bison](/images/BuildAndDeploy.png)
+![Build and deploy ASP.Net Core app to Azure Web App -bdsagroup3bison](images/buildAndDeploy.png)
 
 The workflow illustrated above runs when a push to main is made or on a
 manual trigger through workflow dispatch. The workflow sets up Dotnet 8,
 then builds and publishes Bison.Razor. Then, it uploads the deployment
 artifact before downloading it again, and it then deploys to Azure.
 
-![Release Bison](images/Release Bison.png)
+![Release Bison](images/releaseBison.png)
 
 The workflow illustrated above sets up Dotnet 8 before restoring
 dependencies for Windows, Linux, and macOS (the operating systems).
